@@ -1,0 +1,1980 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#10141f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<title>Sampler</title>
+<style>
+  /* ---------- PÍSMO (je priamo v appke → funguje offline) ---------- */
+  @font-face { font-family: 'Chakra'; font-weight: 500; font-display: swap;
+    src: url(fonts/chakra-petch-latin-500-normal.woff2) format('woff2');
+    unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+  @font-face { font-family: 'Chakra'; font-weight: 500; font-display: swap;
+    src: url(fonts/chakra-petch-latin-ext-500-normal.woff2) format('woff2');
+    unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+A720-A7FF; }
+  @font-face { font-family: 'Chakra'; font-weight: 600; font-display: swap;
+    src: url(fonts/chakra-petch-latin-600-normal.woff2) format('woff2');
+    unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+  @font-face { font-family: 'Chakra'; font-weight: 600; font-display: swap;
+    src: url(fonts/chakra-petch-latin-ext-600-normal.woff2) format('woff2');
+    unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+A720-A7FF; }
+
+  /* =========================================================
+     DIZAJNOVÉ TOKENY
+     Pravidlo: farba = identita padu, biela = aktívne, sivá = pokoj.
+     ========================================================= */
+  :root {
+    --panel: #10141f;
+    --plocha: #181d2b;
+    --plocha2: #1f2537;
+    --linka: #242b3d;
+    --text: #e6eaf2;
+    --tlmeny: #8a93ab;       /* kontrast 5,6 : 1 – čitateľné */
+    --slaby: #4a5269;
+    --nebezpecne: #ff8a98;
+    --rec: #ff3d5a;
+    --farba: #ffc94a;
+    --pruzina: cubic-bezier(.3, 1.5, .5, 1);
+    --hladko: cubic-bezier(.2, .8, .2, 1);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { background: var(--panel); }
+  body {
+    margin: 0 auto; max-width: 520px; color: var(--text); min-height: 100vh;
+    font-family: 'Chakra', system-ui, sans-serif; font-weight: 500; font-size: 14px;
+    user-select: none; -webkit-user-select: none;
+    padding: max(14px, env(safe-area-inset-top)) 16px 40px;
+  }
+  button { font-family: inherit; font-weight: 500; font-size: 13px; color: var(--tlmeny); cursor: pointer; background: none; border: 0; padding: 0; transition: color .2s; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 1.5px solid var(--text); outline-offset: 3px; }
+  .riadok { display: flex; align-items: center; gap: 16px; }
+  .medzera { flex: 1; }
+
+  /* Prepínač so zapnutým stavom: biely text + malá bodka */
+  .prepinac { display: inline-flex; align-items: center; gap: 8px; height: 44px; font-size: 13px; }
+  .prepinac::before { content: ''; width: 6px; height: 6px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--slaby); transition: background .2s, box-shadow .2s; }
+  .prepinac.zap { color: var(--text); }
+  .prepinac.zap::before { background: var(--text); box-shadow: none; }
+  #tlacRec.zap::before { background: var(--rec); animation: dych 1.2s ease-in-out infinite; }
+  @keyframes dych { 50% { opacity: .3; } }
+
+  /* SEGMENTOVÝ PREPÍNAČ s posúvajúcim sa ukazovateľom (banky, vzory, karty)
+     Ukazovateľ je jeden prvok, ktorý sa posúva cez transform – preto je pohyb plynulý. */
+  .segment { position: relative; display: inline-flex; }
+  .segment button { position: relative; z-index: 1; height: 44px; min-width: 30px; padding: 0 9px; }
+  .segment button.zap { color: var(--text); }
+  .segment .ukazovatel {
+    position: absolute; left: 0; bottom: 2px; height: 2px; border-radius: 1px; background: var(--text);
+    transition: transform .45s var(--pruzina), width .45s var(--pruzina);
+  }
+  .segment button .bodka { position: absolute; top: 4px; right: 3px; width: 4px; height: 4px; border-radius: 50%; background: var(--farba); opacity: 0; transition: opacity .2s; }
+  .segment button.hra .bodka { opacity: 1; }
+
+  header { margin-bottom: 8px; }
+  .znacka { font-size: 20px; font-weight: 600; margin-right: auto; }
+
+  /* ---------- OSCILOSKOP ---------- */
+  .obrazovka { position: relative; height: 88px; }
+  .obrazovka canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .udaj { position: absolute; top: 0; font-size: 12px; color: var(--tlmeny); }
+  #udajVlavo { left: 0; }
+  #udajVpravo { right: 0; }
+
+  /* ---------- PADY ---------- */
+  /* Rytmus medzier: všetko je násobok 8 px (8 / 16 / 24) */
+  .nad-padmi { margin: 16px 0 8px; }
+  #bankaText { font-size: 13px; color: var(--tlmeny); }
+  #napoveda { left: 0; top: auto; bottom: 0; color: var(--text); }
+  .rec-mod #napoveda { color: var(--rec); }
+
+  /* BANKY = bodky (patria k padom, nevyzerajú ako karty ani vzory) */
+  #banky { display: flex; }
+  #banky button { width: 32px; height: 44px; display: grid; place-items: center; }
+  #banky i { display: block; width: 7px; height: 7px; border-radius: 4px; box-shadow: inset 0 0 0 1.5px var(--slaby);
+    transition: width .45s var(--pruzina), background .25s, box-shadow .25s; }
+  #banky button.plna i { background: var(--slaby); box-shadow: none; }      /* banka so zvukmi */
+  #banky button.zap i { width: 20px; background: var(--text); box-shadow: none; }
+
+  /* VZORY = čipy (vyplnené štvorčeky) */
+  #vzory { display: flex; gap: 6px; }
+  #vzory button { position: relative; width: 44px; height: 40px; border-radius: 10px; background: var(--plocha); color: var(--tlmeny); font-size: 14px; font-weight: 600;
+    transition: background .25s var(--hladko), color .25s, transform .3s var(--pruzina); }
+  #vzory button:active { transform: scale(.92); }
+  #vzory button.zap { background: var(--text); color: var(--panel); }
+  #vzory button.caka { box-shadow: inset 0 0 0 1.5px var(--text); animation: dych .8s ease-in-out infinite; }
+  #vzory button .bodka { position: absolute; top: 5px; right: 5px; width: 5px; height: 5px; border-radius: 50%; background: var(--farba); opacity: 0; transition: opacity .2s; }
+  #vzory button.hra .bodka { opacity: 1; }
+  #pady { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; touch-action: none; }
+  .pad {
+    position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden;
+    background: var(--plocha); display: flex; align-items: flex-end; padding: 9px;
+    transition: transform .35s var(--pruzina), background .25s;
+  }
+  .pad::before { content: ''; position: absolute; left: 9px; top: 10px; width: 14px; height: 3px; border-radius: 2px; background: var(--farba); transition: width .35s var(--pruzina); }
+  .pad.vybrany { background: var(--plocha2); }
+  .pad.vybrany::before { width: 24px; }
+  .pad.stlaceny { transform: scale(.94); transition-duration: .06s; }
+  .pad .meno { position: relative; z-index: 2; font-size: 13px; color: var(--tlmeny); line-height: 1.15; transition: color .2s; }
+  .pad.vybrany .meno, .pad.koren .meno { color: var(--text); }
+  .pad .svetlo { position: absolute; inset: 0; z-index: 1; opacity: 0; pointer-events: none; background: var(--farba); }
+  .pad .vlna { position: absolute; z-index: 1; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; pointer-events: none; background: rgba(255,255,255,.22); }
+  /* prázdny slot: len tiché "+" */
+  .pad.prazdny { background: transparent; box-shadow: inset 0 0 0 1px var(--linka); justify-content: center; align-items: center; }
+  .pad.prazdny::before { display: none; }
+  .pad.prazdny .meno { font-size: 20px; font-weight: 500; color: var(--slaby); }
+  .rec-mod .pad.prazdny { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rec) 40%, transparent); }
+  .rec-mod .pad.prazdny .meno { color: color-mix(in srgb, var(--rec) 70%, transparent); }
+  .pad.nahrava { box-shadow: inset 0 0 0 1.5px var(--rec); }
+  .pad.nahrava .meno { color: var(--text); font-size: 12px; }
+
+  /* ---------- TRANSPORT ---------- */
+  .transport { margin: 24px 0 8px; }
+  #tlacHraj {
+    position: relative; flex: none; width: 48px; height: 48px; border-radius: 50%;
+    box-shadow: inset 0 0 0 1.5px var(--slaby); color: var(--text);
+    transition: background .25s, box-shadow .25s, color .25s, transform .3s var(--pruzina);
+  }
+  #tlacHraj:active { transform: scale(.9); }
+  #tlacHraj.hra { box-shadow: inset 0 0 0 1.5px var(--text); }
+  #pulz { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--text); opacity: 0; pointer-events: none; }
+  #tlacHraj svg { position: absolute; inset: 0; margin: auto; width: 16px; height: 16px; transition: opacity .2s, transform .35s var(--pruzina); }
+  #ikonaStop { opacity: 0; transform: scale(.4) rotate(-45deg); }
+  #tlacHraj.hra #ikonaPlay { opacity: 0; transform: scale(.4) rotate(45deg); }
+  #tlacHraj.hra #ikonaStop { opacity: 1; transform: none; }
+  #bpm { flex: 1; }
+  #bpmText { font-size: 15px; color: var(--text); font-variant-numeric: tabular-nums; min-width: 64px; text-align: right; }
+  #bpmText small { font-size: 12px; color: var(--tlmeny); margin-left: 3px; }
+  .nastroje { gap: 16px; }
+  .pod-krokmi { margin: 8px 0 24px; }
+
+  /* ---------- KROKY: 16 v jednom riadku, po 4 ---------- */
+  #kroky { display: flex; gap: 6px; margin: 16px 0 4px; }
+  .skupina { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; }
+  /* Výplň kroku = sila úderu (ako "velocity" v DAW): normálny do polovice, silný celý.
+     Výška sa animuje s pružinou, takže krok pri ťuknutí "narastie". */
+  .krok { position: relative; height: 48px; border-radius: 6px; background: var(--plocha); overflow: hidden; }
+  .krok::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 100%; background: var(--farba);
+    transform: scaleY(0); transform-origin: bottom; transition: transform .4s var(--pruzina); }
+  .krok.zap::before { transform: scaleY(.5); }
+  .krok.silny::before { transform: scaleY(1); }
+  .kroky-obal { position: relative; }
+  .krok-bezec { content: ''; position: absolute; left: 3px; right: 3px; bottom: -6px; height: 2px; border-radius: 1px; background: var(--text); opacity: 0; transition: opacity .4s var(--hladko); }
+  .krok-bezec.teraz { opacity: 1; transition-duration: 0s; }
+  .skupina > div { position: relative; display: grid; }
+  #kroky.stlmene { opacity: .35; }
+
+  /* ---------- KARTY ---------- */
+  #karty { width: 100%; justify-content: space-between; border-bottom: 1px solid var(--linka); margin-bottom: 16px; }
+  #karty button { padding: 0 2px; height: 44px; font-size: 14px; }
+  #karty .ukazovatel { bottom: -1px; }
+  .karta[hidden] { display: none; }
+
+  /* Pad karta */
+  #padMeno { width: 100%; background: transparent; border: 0; color: var(--text); font: 600 18px 'Chakra', system-ui; padding: 0; margin-bottom: 10px; }
+  #padMeno:focus { outline: none; }
+  #padMeno::placeholder { color: var(--slaby); }
+  .vlnovka { position: relative; height: 72px; margin-bottom: 8px; touch-action: none; cursor: ew-resize; }
+  .vlnovka canvas { width: 100%; height: 100%; display: block; }
+  #kurzor { position: absolute; top: 0; bottom: 0; left: 0; width: 1.5px; background: var(--text); opacity: 0; }
+  .posuvnik { display: grid; grid-template-columns: 76px 1fr 46px; align-items: center; gap: 10px; }
+  .posuvnik label { font-size: 13px; color: var(--tlmeny); }
+  .posuvnik output { font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
+  /* Akcie = čipy s podkladom → je jasné, že sa dá ťuknúť */
+  .akcie { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .akcie button { height: 40px; padding: 0 14px; border-radius: 10px; background: var(--plocha); color: var(--text);
+    transition: background .2s, transform .3s var(--pruzina); }
+  .akcie button:active { transform: scale(.95); background: var(--plocha2); }
+  .akcie .nebezpecne { color: var(--nebezpecne); }
+  .akcie .prepinac { padding-left: 12px; }
+  .vysvetlivka { font-size: 12px; color: var(--tlmeny); line-height: 1.5; margin: 0 0 12px; }
+  .nadpis { font-size: 15px; font-weight: 600; color: var(--text); margin: 24px 0 0; }
+  .nadpis:first-child { margin-top: 0; }
+
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: transparent; margin: 0; }
+  input[type=range]::-webkit-slider-runnable-track { height: 2px; border-radius: 1px; background: linear-gradient(90deg, var(--text) var(--plna, 50%), var(--linka) var(--plna, 50%)); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -7px; border-radius: 50%; background: var(--text); transition: transform .2s var(--pruzina); }
+  input[type=range]:active::-webkit-slider-thumb { transform: scale(1.3); }
+  select { background: var(--plocha); color: var(--text); border: 0; border-radius: 8px; height: 32px; padding: 0 10px; font: inherit; }
+
+  /* Mixér */
+  .kanal { display: grid; grid-template-columns: 10px 84px 1fr 40px 40px; align-items: center; gap: 8px; height: 48px; }
+  .kanal .pasik { width: 4px; height: 18px; border-radius: 2px; background: var(--farba); transform-origin: bottom; opacity: .35; }
+  .kanal .kmeno { text-align: left; font-size: 13px; color: var(--tlmeny); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; height: 48px; }
+  .kanal.vybrany .kmeno { color: var(--text); }
+  .kanal.prazdny { opacity: .35; }
+  .kanal .ms { height: 36px; border-radius: 8px; font-size: 13px; font-weight: 600; background: var(--plocha); color: var(--tlmeny); }
+  .kanal .ms.zap { color: var(--panel); background: var(--text); }
+
+  /* Song */
+  #retaz { display: flex; flex-wrap: wrap; gap: 6px; min-height: 40px; margin-bottom: 14px; }
+  .clanok { width: 44px; height: 44px; border-radius: 8px; background: var(--plocha); color: var(--text); font-size: 15px; font-weight: 600; position: relative; }
+  .clanok.teraz { background: var(--text); color: var(--panel); }
+  .prazdna-retaz { font-size: 13px; color: var(--slaby); align-self: center; }
+  .pridaj { display: flex; gap: 8px; }
+  .pridaj button { width: 48px; height: 44px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--linka); color: var(--text); }
+
+  /* Ikonové tlačidlá (kopírovať, späť, znova) */
+  .ikona { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; color: var(--text); transition: background .2s, opacity .2s, transform .3s var(--pruzina); }
+  .ikona svg { width: 20px; height: 20px; }
+  .ikona:active { transform: scale(.9); background: var(--plocha); }
+  .ikona:disabled { opacity: .3; cursor: default; }
+  .ikona.zap { background: var(--text); color: var(--panel); }
+  #vzory button { width: 40px; }
+  #vzory button.ciel { box-shadow: inset 0 0 0 1.5px var(--text); animation: dych .8s ease-in-out infinite; }
+  .nastroje { gap: 8px; margin-top: 4px; }
+  #vzory { margin-right: 2px; }
+
+  /* Hlavička skladania: pad + Melódia + tónina/stupnica */
+  .hlavicka-skl { margin-top: 12px; gap: 12px; }
+  #sklPad { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; }
+  #sklPad::before { content: ''; width: 10px; height: 10px; border-radius: 3px; background: var(--farba); }
+  .hlavicka-skl select { height: 36px; padding: 0 8px; font-size: 13px; }
+
+  /* Pomoc schovaná pod "Ako na to?" */
+  details.pomoc { margin: 6px 0 0; font-size: 12px; color: var(--tlmeny); line-height: 1.5; }
+  details.pomoc summary { cursor: pointer; height: 32px; display: flex; align-items: center; color: var(--tlmeny); list-style: none; }
+  details.pomoc summary::before { content: '?'; display: inline-grid; place-items: center; width: 16px; height: 16px; margin-right: 7px; border-radius: 50%; box-shadow: inset 0 0 0 1.2px var(--tlmeny); font-size: 10px; }
+  details.pomoc p { margin: 0 0 6px; }
+
+  /* =========================================================
+     POHĽAD SKLADAŤ: osciloskop sa zmenší, pady sa zbalia do pásikov
+     ========================================================= */
+  .obrazovka { transition: height .45s var(--hladko); }
+  #pohlad { margin-left: -9px; }
+  body:not(.skladanie) #sklTelo { display: none; }
+  .skladanie .obrazovka { height: 44px; }
+  .skladanie #udajVlavo, .skladanie #napoveda:empty { display: none; }
+  .skladanie #pady { gap: 6px; }
+  .skladanie .pad { aspect-ratio: auto; height: 44px; padding: 0 8px 0 16px; align-items: center; border-radius: 10px; }
+  .skladanie .pad::before { left: 7px; top: 12px; width: 3px; height: 20px; }
+  .skladanie .pad.vybrany::before { width: 3px; height: 26px; top: 9px; }
+  .skladanie .pad .meno { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .skladanie .pad.prazdny { padding: 0; }
+  .skladanie .pad.prazdny .meno { font-size: 16px; }
+  .skladanie .transport { margin-top: 16px; }
+
+  /* Piano roll */
+  #rollObal { margin: 16px 0 4px; }
+  #roll { display: block; width: 100%; touch-action: none; border-radius: 8px; }
+  .pole { display: grid; grid-template-columns: 76px 1fr; align-items: center; gap: 10px; margin-top: 12px; }
+  .pole label { font-size: 13px; color: var(--tlmeny); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0s !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="riadok">
+  <div class="znacka">Sampler</div>
+  <button class="prepinac" id="tlacKlavesy">Klávesy</button>
+  <button class="prepinac" id="tlacRec">Nahrávať</button>
+</header>
+
+<!-- ========== OSCILOSKOP ========== -->
+<div class="obrazovka">
+  <canvas id="mriezka"></canvas>
+  <canvas id="skop"></canvas>
+  <div class="udaj" id="udajVlavo">Výstup</div>
+  <div class="udaj" id="udajVpravo"></div>
+  <div class="udaj" id="napoveda"></div>
+</div>
+
+<!-- ========== POHĽAD + BANKY ========== -->
+<div class="riadok nad-padmi">
+  <div class="segment" id="pohlad"><button>Hrať</button><button>Skladať</button></div>
+  <span class="medzera"></span>
+  <span id="bankaText">Banka 1</span>
+  <div id="banky" role="tablist" aria-label="Banka zvukov"></div>
+</div>
+<div id="pady"></div>
+
+<!-- ========== TRANSPORT ========== -->
+<div class="riadok transport">
+  <button id="tlacHraj" aria-label="Prehrať"><span id="pulz"></span>
+    <svg id="ikonaPlay" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>
+    <svg id="ikonaStop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>
+  </button>
+  <input type="range" id="bpm" min="60" max="180" value="100" aria-label="Tempo">
+  <span id="bpmText">100<small>BPM</small></span>
+</div>
+<div class="riadok nastroje">
+  <div id="vzory" aria-label="Vzor"></div>
+  <button class="ikona" id="tlacKopiruj" aria-label="Kopírovať vzor" title="Kopírovať vzor">
+    <svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 15.5V6.5A1.5 1.5 0 0 1 6.5 5h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+  </button>
+  <span class="medzera"></span>
+  <button class="ikona" id="tlacSpat" aria-label="Späť" title="Späť" disabled>
+    <svg viewBox="0 0 24 24"><path d="M9 7 4.5 11.5 9 16M5 11.5h9.5a5 5 0 0 1 0 10H12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+  <button class="ikona" id="tlacZnova" aria-label="Znova" title="Znova" disabled>
+    <svg viewBox="0 0 24 24"><path d="M15 7l4.5 4.5L15 16M19 11.5H9.5a5 5 0 0 0 0 10H12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+</div>
+
+<!-- ========== SKLADANIE: kroky alebo piano roll ========== -->
+<div id="sklTelo">
+  <div class="riadok hlavicka-skl">
+    <span id="sklPad"></span>
+    <button class="prepinac" id="tlacMelodia">Melódia</button>
+    <span class="medzera"></span>
+    <select id="tonina" aria-label="Tónina"></select>
+    <select id="stupnica" aria-label="Stupnica"></select>
+  </div>
+  <div id="kroky"></div>
+  <div id="rollObal" style="display:none"><canvas id="roll" aria-label="Piano roll"></canvas></div>
+</div>
+<div class="riadok pod-krokmi">
+  <button class="prepinac" id="tlacMetronom">Metronóm</button>
+  <button class="prepinac" id="tlacZivy">Zapisovať naživo</button>
+  <span class="medzera"></span>
+  <button class="prepinac" id="tlacSong">Song</button>
+</div>
+
+<!-- ========== KARTY ========== -->
+<div class="segment" id="karty">
+  <button data-karta="pad" class="zap">Pad</button>
+  <button data-karta="mixer">Mixér</button>
+  <button data-karta="song">Song</button>
+  <button data-karta="efekty">Efekty</button>
+  <button data-karta="projekt">Projekt</button>
+</div>
+
+<section class="karta" id="karta-pad">
+  <input type="text" id="padMeno" maxlength="14" aria-label="Názov padu">
+  <div class="vlnovka" id="vlnovka" aria-label="Orez zvuku – ťahaj úchytky"><canvas id="vlna"></canvas><div id="kurzor"></div></div>
+  <p class="vysvetlivka" id="orezText">Ťahaj biele úchytky na vlnovke a orežeš začiatok a koniec.</p>
+  <div class="posuvnik"><label for="padHlasitost">Hlasitosť</label><input type="range" id="padHlasitost" min="0" max="150"><output id="padHlasitostText"></output></div>
+  <div class="posuvnik"><label for="padVyska">Výška</label><input type="range" id="padVyska" min="-24" max="24"><output id="padVyskaText"></output></div>
+  <div class="posuvnik"><label for="padPan">Panoráma</label><input type="range" id="padPan" min="-100" max="100"><output id="padPanText"></output></div>
+  <div class="riadok"><button id="tlacReverz" class="prepinac">Prehrávať odzadu</button></div>
+  <div class="akcie">
+    <button id="tlacNahoda">Náhodné kroky</button>
+    <button id="tlacVymazKroky">Vymazať kroky</button>
+    <button id="tlacSubor">Načítať zo súboru</button>
+    <button id="tlacVymazZvuk" class="nebezpecne">Vymazať zvuk</button>
+  </div>
+  <input type="file" id="subor" accept="audio/*" hidden>
+</section>
+
+<section class="karta" id="karta-mixer" hidden>
+  <p class="vysvetlivka">Stopy aktuálnej banky. M stlmí stopu, S nechá hrať len stopy so S.</p>
+  <div id="kanaly"></div>
+</section>
+
+<section class="karta" id="karta-song" hidden>
+  <p class="vysvetlivka">Poskladaj vzory za sebou do skladby. Zapni Song pri tlačidle prehrávania a hrá sa celá reťaz. Ťuknutím na článok ho odstrániš.</p>
+  <div id="retaz"></div>
+  <div class="pridaj" id="pridaj"></div>
+  <div class="akcie"><button id="tlacVymazSong" class="nebezpecne">Vymazať song</button></div>
+</section>
+
+<section class="karta" id="karta-efekty" hidden>
+  <p class="vysvetlivka">Efekty platia pre celý výstup a dostanú sa aj do exportu.</p>
+  <div class="posuvnik"><label for="efDrive">Skreslenie</label><input type="range" id="efDrive" min="0" max="100"><output id="efDriveText"></output></div>
+  <div class="posuvnik"><label for="efFilter">Filter</label><input type="range" id="efFilter" min="0" max="100"><output id="efFilterText"></output></div>
+  <div class="posuvnik"><label for="efDelay">Ozvena</label><input type="range" id="efDelay" min="0" max="100"><output id="efDelayText"></output></div>
+  <div class="posuvnik"><label for="efDozvuk">Dozvuk</label><input type="range" id="efDozvuk" min="0" max="100"><output id="efDozvukText"></output></div>
+  <div class="posuvnik"><label for="efSwing">Swing</label><input type="range" id="efSwing" min="0" max="100"><output id="efSwingText"></output></div>
+</section>
+
+<section class="karta" id="karta-projekt" hidden>
+  <p class="nadpis">Do Cubase</p>
+  <details class="pomoc"><summary>Ako na to?</summary><p>MIDI súbor pretiahni do Cubase: bicie sú na štandardných GM notách (Kick C1, Snare D1, Hi-hat F#1), takže hrajú v Groove Agente hneď. Melódie majú vlastné stopy. Stopy (WAV) sú suché, bez efektov, všetky začínajú v 1. takte – v Cubase ich len položíš pod seba a mixuješ.</p></details>
+  <div class="akcie">
+    <button id="tlacMidiVzor">MIDI vzoru</button>
+    <button id="tlacMidiSong">MIDI songu</button>
+    <button id="tlacStopy">Stopy songu (WAV)</button>
+  </div>
+  <p class="nadpis">Zvuk</p>
+  <div class="akcie">
+    <button id="tlacExportVzor">Vzor (WAV)</button>
+    <button id="tlacExportSong">Song (WAV)</button>
+    <button id="tlacDoPadu">Vzor do prázdneho padu</button>
+  </div>
+  <p class="nadpis">MIDI naživo</p>
+  <details class="pomoc"><summary>Ako na to?</summary><p>Na PC: otvor appku v Chrome, nainštaluj loopMIDI a vytvor port. Tu ho vyber ako výstup, v Cubase ho daj ako vstup MIDI stopy. Na mobile: MIDI klávesy cez USB kábel hrajú na pady.</p></details>
+  <div class="akcie"><button id="tlacMidiPripojit">Pripojiť MIDI</button></div>
+  <div id="midiNastavenia" hidden>
+    <div class="pole"><label for="midiVystup">Výstup</label><select id="midiVystup"></select></div>
+    <div class="pole"><label for="midiVstup">Vstup</label><select id="midiVstup"></select></div>
+    <div class="akcie">
+      <button class="prepinac zap" id="tlacMidiNoty">Posielať noty</button>
+      <button class="prepinac" id="tlacMidiClock">Posielať clock</button>
+      <button class="prepinac" id="tlacMidiSync">Riadiť z Cubase</button>
+    </div>
+  </div>
+  <p class="nadpis">Tempo</p>
+  <div class="akcie"><button id="tlacTap">Ťukaj sem do rytmu</button></div>
+  <p class="nadpis">Projekt</p>
+  <details class="pomoc"><summary>Ako na to?</summary><p>Celý projekt aj so zvukmi v jednom súbore – otvoríš ho na PC alebo inom mobile.</p></details>
+  <div class="akcie">
+    <button id="tlacUlozProjekt">Uložiť projekt</button>
+    <button id="tlacOtvorProjekt">Otvoriť projekt</button>
+    <button id="tlacVymazVzor" class="nebezpecne">Vymazať aktuálny vzor</button>
+    <button id="tlacReset">Obnoviť základné zvuky</button>
+  </div>
+  <input type="file" id="suborProjekt" accept=".json,application/json" hidden>
+</section>
+
+<script>
+const $id = id => document.getElementById(id);
+const pomaly = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// =============================================================
+//  1. ÚDAJE PROJEKTU
+// =============================================================
+const POCET = 64;            // 4 banky × 16 padov
+const PISMENA = 'ABCD';
+const FARBY = ['#ff5a5f','#ff8f4a','#ffc94a','#c6f05a','#5ef0a0','#4ae6d9','#4ab4ff','#6f7dff',
+               '#a47bff','#e07bff','#ff7bc4','#ff9a9a','#d4b48c','#8cd4b0','#a8b0d8','#d0d4de'];
+const farba = i => FARBY[i % 16];
+
+// melodia: false = pad hrá ako bicie (riadok krokov), true = má piano roll s tónmi
+const novyPad = () => ({ meno: '', hlasitost: 100, vyska: 0, pan: 0, zaciatok: 0, koniec: 100,
+                          reverz: false, stlmeny: false, solo: false, melodia: false, koren: 60, zvuk: null, buffer: null });
+// koren = MIDI číslo tónu, na ktorom je zvuk nahratý (60 = C4). Basa je C2 = 36.
+const pady = Array.from({ length: POCET }, novyPad);
+const prazdnyVzor = () => Array.from({ length: POCET }, () => Array(16).fill(0));
+// vzory[vzor][pad][krok] = 0 vypnutý, 1 normálny úder, 2 silný úder (akcent)
+let vzory = Array.from({ length: 4 }, prazdnyVzor);
+// melodie[vzor][pad] = zoznam tónov { k: krok, t: tón v poltónoch od C4, d: dĺžka v krokoch }
+const prazdneMelodie = () => Array.from({ length: POCET }, () => []);
+let melodie = Array.from({ length: 4 }, prazdneMelodie);
+let tonina = 0;              // 0 = C, 2 = D, … (posun stupnice)
+let song = [0, 0, 1, 0];
+let efekty = { drive: 0, filter: 100, delay: 0, dozvuk: 0 };
+let bpm = 100, swing = 0, stupnica = 'dur';
+
+let banka = 0, vybrany = 0;
+let upravovany = 0;          // vzor, ktorý vidíš a upravuješ
+let aktivny = 0;             // vzor, ktorý práve hrá
+let cakajuci = -1;           // vzor, na ktorý sa prepne na konci taktu
+let songRezim = false, metronom = false, zivyZaznam = false, klavesy = false, recRezim = false;
+
+// =============================================================
+//  2. ZVUKOVÝ SYSTÉM AKO V DAW
+// =============================================================
+// Cesta zvuku:
+//   úder → KANÁL padu (hlasitosť, panoráma) → EFEKTY → kompresor → analyzátor → reproduktor
+// Kanály a efekty staviame funkciami, ktoré dostanú "kontext" – tak ich vieme postaviť
+// raz pre živé hranie a raz pre export (OfflineAudioContext), a zvuk je v oboch rovnaký.
+let ctx = null, master = null, analyzatorVystup = null, fx = null, kanaly = [];
+
+function zvuk() {
+  if (!ctx) {
+    ctx = new AudioContext({ latencyHint: 'interactive' });
+    master = ctx.createDynamicsCompressor();
+    analyzatorVystup = ctx.createAnalyser();
+    analyzatorVystup.fftSize = 2048;
+    master.connect(analyzatorVystup).connect(ctx.destination);
+    fx = postavEfekty(ctx);
+    fx.vystup.connect(master);
+    kanaly = postavKanaly(ctx, fx.vstup);
+  }
+  if (ctx.state === 'suspended') ctx.resume();
+  return ctx;
+}
+
+const soloAktivne = () => pady.some(p => p.solo);
+function hlasitostKanala(p) {
+  if (p.stlmeny || (soloAktivne() && !p.solo)) return 0;
+  return p.hlasitost / 100;
+}
+function nastavKanal(k, p, c, okamzite) {
+  if (okamzite) { k.g.gain.value = hlasitostKanala(p); k.pan.pan.value = p.pan / 100; return; }
+  // setTargetAtTime = plynulý presun hodnoty (bez lupnutia pri ťahaní fadera)
+  k.g.gain.setTargetAtTime(hlasitostKanala(p), c.currentTime, 0.015);
+  k.pan.pan.setTargetAtTime(p.pan / 100, c.currentTime, 0.015);
+}
+function postavKanaly(c, ciel, okamzite) {
+  return pady.map(p => {
+    const k = { g: c.createGain(), pan: c.createStereoPanner() };
+    k.g.connect(k.pan).connect(ciel);
+    nastavKanal(k, p, c, true);
+    return k;
+  });
+}
+function obnovKanaly() { if (ctx) kanaly.forEach((k, i) => nastavKanal(k, pady[i], ctx)); }
+
+// ---------- EFEKTY ----------
+const filterHz = v => 80 * Math.pow(20000 / 80, v / 100);  // posuvník 0–100 → 80 Hz až 20 kHz (logaritmicky, ako počuje ucho)
+function krivkaSkreslenia(v) {
+  if (v <= 0) return null;
+  const k = v / 100 * 30, n = 1024, krivka = new Float32Array(n), norma = Math.tanh(k);
+  for (let i = 0; i < n; i++) krivka[i] = Math.tanh(k * (i / (n - 1) * 2 - 1)) / norma; // tanh "zaobľuje" špičky = teplé skreslenie
+  return krivka;
+}
+function impulz(c) {
+  // Dozvuk = zvuk "prefiltrovaný" ozvenou miestnosti. Miestnosť si vyrobíme: šum, ktorý 2,2 s dohasína.
+  const n = Math.floor(c.sampleRate * 2.2), b = c.createBuffer(2, n, c.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = b.getChannelData(ch);
+    for (let k = 0; k < n; k++) d[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / n, 3);
+  }
+  return b;
+}
+function postavEfekty(c) {
+  const e = {
+    vstup: c.createGain(), skreslenie: c.createWaveShaper(), filter: c.createBiquadFilter(),
+    vystup: c.createGain(), delay: c.createDelay(2), spatna: c.createGain(), delayMokry: c.createGain(),
+    dozvuk: c.createConvolver(), dozvukMokry: c.createGain()
+  };
+  e.skreslenie.oversample = '2x';
+  e.filter.type = 'lowpass'; e.filter.Q.value = 0.8;
+  e.spatna.gain.value = 0.38;               // koľko ozveny sa vráti späť do ozveny = počet opakovaní
+  e.dozvuk.buffer = impulz(c);
+  e.vstup.connect(e.skreslenie).connect(e.filter);
+  e.filter.connect(e.vystup);                                         // suchý signál
+  e.filter.connect(e.delay); e.delay.connect(e.spatna).connect(e.delay); // ozvena so spätnou väzbou
+  e.delay.connect(e.delayMokry).connect(e.vystup);
+  e.filter.connect(e.dozvuk).connect(e.dozvukMokry).connect(e.vystup);
+  nastavEfekty(e, c, true);
+  return e;
+}
+function nastavEfekty(e, c, okamzite) {
+  const nastav = (param, v) => okamzite ? (param.value = v) : param.setTargetAtTime(v, c.currentTime, 0.03);
+  e.skreslenie.curve = krivkaSkreslenia(efekty.drive);
+  nastav(e.filter.frequency, filterHz(efekty.filter));
+  nastav(e.delay.delayTime, 60 / bpm * 0.75);   // bodkovaná osminka – klasika
+  nastav(e.delayMokry.gain, efekty.delay / 100 * 0.6);
+  nastav(e.dozvukMokry.gain, efekty.dozvuk / 100 * 0.9);
+}
+
+// ---------- PREHRÁVANIE ----------
+function vyrobBuffer(p) {
+  p.buffer = null;
+  if (!p.zvuk || !ctx) return;
+  const data = p.reverz ? p.zvuk.data.slice().reverse() : p.zvuk.data;
+  const b = ctx.createBuffer(1, data.length, p.zvuk.rate);
+  b.copyToChannel(data, 0);
+  p.buffer = b;
+}
+// Zahrá pad do ľubovoľného kontextu. Vráti, ako dlho bude znieť (s).
+function zahrajDo(c, kanal, p, kedy, sila, poltony, dlzkaS) {
+  if (!p.buffer) return 0;
+  const src = c.createBufferSource();
+  src.buffer = p.buffer;
+  const rychlost = 2 ** ((p.vyska + poltony) / 12);  // +12 poltónov = 2× rýchlejšie = o oktávu vyššie
+  src.playbackRate.value = rychlost;
+  const g = c.createGain(); g.gain.value = sila;
+  src.connect(g).connect(kanal.g);
+  const dl = p.buffer.duration, od = dl * p.zaciatok / 100, po = dl * p.koniec / 100;
+  if (po - od < 0.005) return 0;
+  src.start(kedy, od, po - od);   // start(kedy, odkiaľ v zvuku, ako dlho)
+  if (dlzkaS) {
+    // Tón z piano rollu má dĺžku: na konci ho za 30 ms stíšime (bez lupnutia) a zastavíme
+    const koniec = Math.max(kedy, c.currentTime) + dlzkaS;
+    g.gain.setValueAtTime(sila, koniec);
+    g.gain.linearRampToValueAtTime(0, koniec + 0.03);
+    src.stop(koniec + 0.04);
+    return Math.min(dlzkaS, (po - od) / rychlost);
+  }
+  return (po - od) / rychlost;
+}
+// Živé hranie + všetky vizuály
+function hraj(i, kedy = 0, sila = 1, poltony = 0, padNaZasvietenie = i, dlzkaS = 0) {
+  zvuk();
+  const p = pady[i];
+  if (!p.zvuk) return;
+  if (!p.buffer) vyrobBuffer(p);
+  const trvanie = zahrajDo(ctx, kanaly[i], p, kedy, sila, poltony, dlzkaS);
+  if (!hlasitostKanala(p)) return;
+  const oneskorenie = Math.max(0, (kedy - ctx.currentTime) * 1000);
+  setTimeout(() => {
+    zasviet(padNaZasvietenie, sila);
+    meter(i, sila);
+    if (i === vybrany) spustiKurzor(trvanie);
+  }, oneskorenie);
+}
+function klik(kedy, silny) {    // metronóm: krátke pípnutie, ide mimo efektov
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.frequency.value = silny ? 1760 : 1320;
+  g.gain.setValueAtTime(0.25, kedy);
+  g.gain.exponentialRampToValueAtTime(0.001, kedy + 0.04);
+  o.connect(g).connect(master);
+  o.start(kedy); o.stop(kedy + 0.05);
+}
+
+// =============================================================
+//  3. SYNTETIZOVANÉ BICIE
+// =============================================================
+const RATE = 44100;
+function vyrob(dlzkaS, funkcia) {
+  const n = Math.floor(dlzkaS * RATE), d = new Float32Array(n);
+  let faza = 0, pred = 0;
+  for (let k = 0; k < n; k++) {
+    const r = funkcia(k / RATE, faza, pred);
+    d[k] = r.v; faza = r.faza ?? faza; pred = r.pred ?? 0;
+  }
+  return { rate: RATE, data: normalizuj(d) };
+}
+const sum = () => Math.random() * 2 - 1;
+const BICIE = {
+  'Kick': () => vyrob(0.5, (t, f) => { f += 2 * Math.PI * (45 + 105 * Math.exp(-t / 0.04)) / RATE; return { v: Math.sin(f) * Math.exp(-t / 0.15), faza: f }; }),
+  'Snare': () => vyrob(0.3, t => ({ v: 0.5 * Math.sin(2 * Math.PI * 185 * t) * Math.exp(-t / 0.03) + 0.6 * sum() * Math.exp(-t / 0.07) })),
+  'Hi-hat': () => vyrob(0.08, (t, f, p) => { const s = sum(); return { v: (s - p) * Math.exp(-t / 0.015), pred: s }; }),
+  'Open hat': () => vyrob(0.4, (t, f, p) => { const s = sum(); return { v: (s - p) * Math.exp(-t / 0.12), pred: s }; }),
+  'Clap': () => vyrob(0.35, t => {
+    const z = [0, 0.012, 0.024].some(a => t >= a && t < a + 0.008) ? 1 : 0;
+    return { v: sum() * (z * 0.9 + 0.5 * Math.exp(-(t - 0.024) / 0.08) * (t > 0.024)) };
+  }),
+  'Tom low': () => vyrob(0.45, (t, f) => { f += 2 * Math.PI * (90 + 60 * Math.exp(-t / 0.08)) / RATE; return { v: Math.sin(f) * Math.exp(-t / 0.18), faza: f }; }),
+  'Tom high': () => vyrob(0.35, (t, f) => { f += 2 * Math.PI * (160 + 90 * Math.exp(-t / 0.06)) / RATE; return { v: Math.sin(f) * Math.exp(-t / 0.13), faza: f }; }),
+  'Cowbell': () => vyrob(0.3, t => { const sq = hz => Math.sign(Math.sin(2 * Math.PI * hz * t)); return { v: 0.5 * (sq(540) + sq(800)) * Math.exp(-t / 0.07) }; }),
+  // Basa a akord do druhej rady – nech sa dá hneď skúsiť aj Klávesy
+  'Bass': () => vyrob(0.6, (t, f) => { f += 2 * Math.PI * 65.4 / RATE; return { v: Math.tanh(3 * Math.sin(f)) * Math.exp(-t / 0.25), faza: f }; }),
+  'Pluck': () => vyrob(0.8, t => ({ v: [1, 2, 3, 4].reduce((s, h) => s + Math.sin(2 * Math.PI * 261.6 * h * t) / h * Math.exp(-t * h / 0.18), 0) }))
+};
+
+function normalizuj(d) {
+  let max = 0;
+  for (const v of d) max = Math.max(max, Math.abs(v));
+  if (max > 0) for (let k = 0; k < d.length; k++) d[k] = d[k] / max * 0.9;
+  return d;
+}
+function orez(d, rate) {
+  let max = 0;
+  for (const v of d) max = Math.max(max, Math.abs(v));
+  const prah = Math.max(0.01, max * 0.08);
+  let a = 0, b = d.length - 1;
+  while (a < b && Math.abs(d[a]) < prah) a++;
+  while (b > a && Math.abs(d[b]) < prah) b--;
+  a = Math.max(0, a - Math.floor(rate * 0.005));
+  b = Math.min(d.length - 1, b + Math.floor(rate * 0.05));
+  const v = d.slice(a, b + 1), fade = Math.min(Math.floor(rate * 0.005), v.length >> 1);
+  for (let k = 0; k < fade; k++) { v[k] *= k / fade; v[v.length - 1 - k] *= k / fade; }
+  return normalizuj(v);
+}
+
+// =============================================================
+//  4. NAHRÁVANIE Z MIKROFÓNU
+// =============================================================
+const KOD_WORKLETU = `
+class Nahravac extends AudioWorkletProcessor {
+  process(vstupy) { const k = vstupy[0][0]; if (k) this.port.postMessage(k.slice(0)); return true; }
+}
+registerProcessor('nahravac', Nahravac);`;
+let mikrofon = null, nahravacNode = null, analyzatorMik = null, kusky = [], nahravamPad = -1;
+
+async function zapniMikrofon() {
+  zvuk();
+  if (mikrofon) return;
+  mikrofon = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([KOD_WORKLETU], { type: 'application/javascript' })));
+  nahravacNode = new AudioWorkletNode(ctx, 'nahravac');
+  nahravacNode.port.onmessage = e => { if (nahravamPad >= 0 && kusky.length * 128 < 10 * ctx.sampleRate) kusky.push(e.data); };
+  analyzatorMik = ctx.createAnalyser(); analyzatorMik.fftSize = 2048;
+  const ticho = ctx.createGain(); ticho.gain.value = 0;
+  const zdroj = ctx.createMediaStreamSource(mikrofon);
+  zdroj.connect(analyzatorMik);
+  zdroj.connect(nahravacNode).connect(ticho).connect(ctx.destination);
+}
+function vypniMikrofon() {
+  if (mikrofon) mikrofon.getTracks().forEach(t => t.stop());
+  if (nahravacNode) nahravacNode.disconnect();
+  mikrofon = nahravacNode = analyzatorMik = null;
+}
+function zacniNahravat(g) {
+  if (!mikrofon) return;
+  kusky = []; nahravamPad = g;
+  const el = padEl[g % 16];
+  el.classList.add('nahrava');
+  el.querySelector('.meno').textContent = 'Nahrávam…';
+}
+function skonciNahravat() {
+  const g = nahravamPad;
+  if (g < 0) return;
+  nahravamPad = -1;
+  padEl[g % 16].classList.remove('nahrava');
+  const spolu = new Float32Array(kusky.reduce((s, k) => s + k.length, 0));
+  let pos = 0;
+  for (const k of kusky) { spolu.set(k, pos); pos += k.length; }
+  if (spolu.length < ctx.sampleRate * 0.05) { vykresliPady(); return; }
+  nastavZvukPadu(g, { rate: ctx.sampleRate, data: orez(spolu, ctx.sampleRate) }, 'Nahrávka ' + (g + 1));
+  hraj(g);
+}
+function nastavZvukPadu(g, zvukPadu, meno) {
+  Object.assign(pady[g], { zvuk: zvukPadu, reverz: false, zaciatok: 0, koniec: 100, buffer: null });
+  if (!pady[g].meno) pady[g].meno = meno;
+  vyrobBuffer(pady[g]);
+  ulozZvuk(g); ulozStav();
+  vyber(g);
+  vykresliMixer(); segBanky.nastav(banka);
+}
+
+$id('tlacRec').onclick = async () => {
+  if (recRezim) { recRezim = false; vypniMikrofon(); }
+  else {
+    try { await zapniMikrofon(); recRezim = true; klavesy = false; }
+    catch (e) { alert('Mikrofón sa nespustil. Povoľ ho v nastaveniach prehliadača. (' + e.message + ')'); }
+  }
+  obnovRezimy();
+};
+$id('tlacKlavesy').onclick = () => {
+  klavesy = !klavesy;
+  if (klavesy && recRezim) { recRezim = false; vypniMikrofon(); }
+  obnovRezimy();
+  if (klavesy) vlnaPadov();
+};
+function obnovRezimy() {
+  document.body.classList.toggle('rec-mod', recRezim);
+  $id('tlacRec').classList.toggle('zap', recRezim);
+  $id('tlacKlavesy').classList.toggle('zap', klavesy);
+  $id('udajVlavo').textContent = recRezim ? 'Mikrofón' : 'Výstup';
+  $id('napoveda').textContent = recRezim ? 'Drž pad a hovor, pusti keď skončíš' : klavesy ? `${nazovStupnice()}, hrá ${pady[vybrany].meno || 'prázdny slot'}` : '';
+  vykresliPady();
+}
+
+// =============================================================
+//  5. KLÁVESY – stupnice
+// =============================================================
+// Stupnica = výber tónov z 12 poltónov oktávy. Čísla = o koľko poltónov nad základným tónom.
+const STUPNICE = {
+  dur:   { meno: 'C dur', t: [0, 2, 4, 5, 7, 9, 11] },        // veselá
+  mol:   { meno: 'C mol', t: [0, 2, 3, 5, 7, 8, 10] },        // smutná
+  penta: { meno: 'C pentatonika', t: [0, 2, 4, 7, 9] },        // nedá sa zahrať "zle"
+  blues: { meno: 'C blues', t: [0, 3, 5, 6, 7, 10] },
+  chrom: { meno: 'Všetky tóny', t: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] }
+};
+const TONY = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'B', 'H']; // po slovensky H, nie B
+// Najnižší tón je vľavo dole (ako na MPC/Launchpade), stúpa doprava a hore
+function tonPadu(i) {
+  const n = (3 - Math.floor(i / 4)) * 4 + i % 4;
+  const s = STUPNICE[stupnica].t;
+  return tonina + Math.floor(n / s.length) * 12 + s[n % s.length];
+}
+const nazovStupnice = () => STUPNICE[stupnica].meno.replace(/^C /, TONY[tonina] + ' ');
+// Názov tónu: MIDI číslo → "C4". Oktáva = MIDI / 12 − 1 (MIDI 60 = C4).
+const menoNoty = m => TONY[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1);
+const menoTonu = t => menoNoty((pady[vybrany]?.koren ?? 60) + t);
+for (const [k, s] of Object.entries(STUPNICE)) $id('stupnica').add(new Option(s.meno.replace(/^C /, ''), k));
+TONY.forEach((t, i) => $id('tonina').add(new Option(t, i)));
+$id('stupnica').onchange = e => { stupnica = e.target.value; obnovRezimy(); kresliRoll(); ulozStav(); };
+$id('tonina').onchange = e => { tonina = +e.target.value; obnovRezimy(); kresliRoll(); ulozStav(); };
+
+// =============================================================
+//  6. PADY A BANKY
+// =============================================================
+const padEl = [];
+for (let i = 0; i < 16; i++) {
+  const el = document.createElement('div');
+  el.className = 'pad';
+  el.innerHTML = `<div class="svetlo"></div><span class="meno"></span>`;
+  el.onpointerdown = e => {
+    e.preventDefault();
+    try { el.setPointerCapture(e.pointerId); } catch (_) {}
+    el.classList.add('stlaceny');
+    vlnka(el, e);
+    navigator.vibrate?.(8);                    // jemné ťuknutie (haptika)
+    const g = banka * 16 + i;
+    if (recRezim) zacniNahravat(g);
+    else if (klavesy) { hraj(vybrany, 0, 1, tonPadu(i), i); zivyTon(tonPadu(i)); }
+    else { hraj(g); vyber(g); zivyKrok(g); }
+  };
+  const pusti = () => { el.classList.remove('stlaceny'); if (nahravamPad >= 0 && nahravamPad % 16 === i) skonciNahravat(); };
+  el.onpointerup = pusti; el.onpointercancel = pusti;
+  $id('pady').appendChild(el);
+  padEl.push(el);
+}
+
+function vykresliPady() {
+  padEl.forEach((el, i) => {
+    const g = banka * 16 + i, p = pady[g];
+    if (nahravamPad === g) return;
+    const meno = el.querySelector('.meno');
+    if (klavesy) {
+      const ton = tonPadu(i);
+      el.style.setProperty('--farba', farba(vybrany));
+      el.classList.toggle('prazdny', !pady[vybrany].zvuk);
+      el.classList.remove('vybrany');
+      el.classList.toggle('koren', ton % 12 === 0);   // tóny C zvýraznené – orientačné body
+      meno.textContent = pady[vybrany].zvuk ? menoTonu(ton) : '+';
+    } else {
+      el.style.setProperty('--farba', farba(g));
+      el.classList.remove('koren');
+      el.classList.toggle('prazdny', !p.zvuk);
+      el.classList.toggle('vybrany', g === vybrany);
+      meno.textContent = p.zvuk ? p.meno : '+';
+    }
+  });
+}
+
+// Svetlo pri údere: Web Animations API – prehliadač ho prehrá sám a plynulo
+function zasviet(i, sila = 1) {
+  if (pomaly || (!klavesy && Math.floor(i / 16) !== banka)) return;
+  // Farba chvíľu drží plnú silu a potom rýchlo zhasne. Pri pomalom prelínaní žltej
+  // do tmavomodrej by vznikla "blatová" olivová – tak ju ukážeme čo najkratšie.
+  padEl[i % 16].querySelector('.svetlo').animate(
+    [{ opacity: .55 + sila * .45 }, { opacity: .55 + sila * .45, offset: .35 }, { opacity: 0 }],
+    { duration: 300, easing: 'ease-in' });
+}
+function vlnka(el, e) {
+  if (pomaly) return;
+  const r = el.getBoundingClientRect(), v = document.createElement('span');
+  v.className = 'vlna';
+  v.style.left = (e.clientX - r.left) + 'px';
+  v.style.top = (e.clientY - r.top) + 'px';
+  el.appendChild(v);
+  v.animate([{ transform: 'scale(0)', opacity: 1 }, { transform: 'scale(5)', opacity: 0 }],
+            { duration: 500, easing: 'cubic-bezier(.2,.8,.2,1)' }).onfinish = () => v.remove();
+}
+// Pady sa objavia vlnou po diagonále: oneskorenie = (riadok + stĺpec) × 28 ms
+function vlnaPadov() {
+  if (pomaly) return;
+  padEl.forEach((el, i) => el.animate(
+    [{ opacity: 0, transform: 'translateY(8px) scale(.94)' }, { opacity: 1, transform: 'none' }],
+    { duration: 420, delay: (Math.floor(i / 4) + i % 4) * 28, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
+}
+
+// ---------- Segmentový prepínač s posúvajúcim sa ukazovateľom ----------
+function segment(kontajner, popisy, priKliku) {
+  const u = document.createElement('span');
+  u.className = 'ukazovatel';
+  const tlacidla = popisy.map((t, i) => {
+    const b = kontajner.querySelectorAll('button')[i] || kontajner.appendChild(document.createElement('button'));
+    if (!b.textContent) b.innerHTML = `${t}<span class="bodka"></span>`;
+    b.onclick = () => priKliku(i, b);
+    return b;
+  });
+  kontajner.appendChild(u);
+  return {
+    tlacidla,
+    nastav(i) {
+      tlacidla.forEach((b, j) => b.classList.toggle('zap', j === i));
+      const b = tlacidla[i];
+      u.style.width = b.offsetWidth + 'px';
+      u.style.transform = `translateX(${b.offsetLeft}px)`;   // posun cez transform = plynulé
+    }
+  };
+}
+
+// BANKY: 4 bodky. Aktívna sa natiahne do pilulky, banka so zvukmi má plnú bodku.
+const segBanky = (() => {
+  const tlacidla = [0, 1, 2, 3].map(i => {
+    const b = document.createElement('button');
+    b.innerHTML = '<i></i>';
+    b.setAttribute('aria-label', `Banka ${i + 1}`);
+    b.onclick = () => {
+      if (i === banka) return;
+      banka = i; segBanky.nastav(i);
+      vykresliPady(); vlnaPadov(); vykresliMixer();
+    };
+    $id('banky').appendChild(b);
+    return b;
+  });
+  return {
+    nastav(i) {
+      tlacidla.forEach((b, j) => {
+        b.classList.toggle('zap', j === i);
+        b.classList.toggle('plna', pady.slice(j * 16, j * 16 + 16).some(p => p.zvuk));
+      });
+      $id('bankaText').textContent = `Banka ${i + 1}`;
+    }
+  };
+})();
+
+// =============================================================
+//  7. VYBRANÝ PAD
+// =============================================================
+function nastavPosuvnik(el) { el.style.setProperty('--plna', ((el.value - el.min) / (el.max - el.min) * 100) + '%'); }
+const POSUVNIKY_PADU = {
+  padHlasitost: ['hlasitost', v => v + ' %'],
+  padVyska: ['vyska', v => (v > 0 ? '+' : '') + v],
+  padPan: ['pan', v => v == 0 ? 'stred' : (v < 0 ? 'Ľ ' : 'P ') + Math.abs(v)],
+};
+function vyber(g) {
+  const zmena = g !== vybrany;
+  vybrany = g;
+  const p = pady[g];
+  document.documentElement.style.setProperty('--farba', farba(g));
+  $id('padMeno').value = p.meno;
+  $id('padMeno').placeholder = `Slot ${g + 1} je prázdny`;
+  for (const [id, [kluc, text]] of Object.entries(POSUVNIKY_PADU)) {
+    $id(id).value = p[kluc]; $id(id + 'Text').textContent = text(p[kluc]); nastavPosuvnik($id(id));
+  }
+  $id('tlacReverz').classList.toggle('zap', p.reverz);
+  $id('tlacMelodia').classList.toggle('zap', p.melodia);
+  $id('tlacNahoda').textContent = p.melodia ? 'Náhodná melódia' : 'Náhodné kroky';
+  $id('tlacVymazKroky').textContent = p.melodia ? 'Vymazať tóny padu' : 'Vymazať kroky padu';
+  $id('sklPad').textContent = p.zvuk ? p.meno : `Slot ${g + 1}`;
+  $id('tonina').style.display = $id('stupnica').style.display = p.melodia ? '' : 'none';
+  // melodický pad dostane piano roll namiesto riadku krokov
+  $id('kroky').style.display = p.melodia ? 'none' : '';
+  $id('rollObal').style.display = p.melodia ? '' : 'none';
+  $id('orezText').textContent = p.zvuk
+    ? (p.zaciatok || p.koniec < 100 ? `Hrá od ${p.zaciatok} % po ${p.koniec} % zvuku` : 'Ťahaj biele úchytky na vlnovke a orežeš začiatok a koniec.')
+    : 'Prázdny slot. Nahraj doň zvuk alebo ho načítaj zo súboru.';
+  vykresliPady(); vykresliKroky(); kresliVlnu(zmena); obnovMixerVyber();
+}
+for (const [id, [kluc, text]] of Object.entries(POSUVNIKY_PADU)) {
+  $id(id).oninput = e => {
+    const p = pady[vybrany];
+    p[kluc] = +e.target.value;
+    if (p.koniec <= p.zaciatok) { if (kluc === 'zaciatok') p.koniec = p.zaciatok + 1; else p.zaciatok = p.koniec - 1; vyber(vybrany); }
+    $id(id + 'Text').textContent = text(p[kluc]);
+    nastavPosuvnik(e.target);
+    if (kluc === 'hlasitost' || kluc === 'pan') { obnovKanaly(); obnovMixerHodnoty(); }
+    if (kluc === 'zaciatok' || kluc === 'koniec') kresliVlnu(false);
+    ulozStav();
+  };
+  $id(id).onchange = () => { if (id !== 'padHlasitost' && id !== 'padPan') hraj(vybrany); };
+}
+$id('padMeno').oninput = e => { pady[vybrany].meno = e.target.value; vykresliPady(); vykresliMixer(); ulozStav(); };
+
+// Vlnovka: pre každý stĺpec pixelov najväčšia výchylka; mimo orezu stmavená
+const vlnaCanvas = $id('vlna'), vctx = vlnaCanvas.getContext('2d');
+function kresliVlnu(animuj) {
+  const dpr = devicePixelRatio || 1, w = vlnaCanvas.clientWidth, h = vlnaCanvas.clientHeight;
+  vlnaCanvas.width = w * dpr; vlnaCanvas.height = h * dpr;
+  vctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  vctx.clearRect(0, 0, w, h);
+  vctx.fillStyle = '#242b3d'; vctx.fillRect(0, h / 2 - .5, w, 1);
+  const p = pady[vybrany];
+  if (!p.zvuk) return;
+  const d = p.reverz ? p.zvuk.data.slice().reverse() : p.zvuk.data, krok = d.length / w;
+  const x0 = w * p.zaciatok / 100, x1 = w * p.koniec / 100;
+  for (let x = 0; x < w; x++) {
+    let max = 0;
+    for (let k = Math.floor(x * krok); k < Math.floor((x + 1) * krok); k++) max = Math.max(max, Math.abs(d[k] || 0));
+    const v = Math.max(1, max * (h / 2 - 2));
+    vctx.fillStyle = x >= x0 && x <= x1 ? farba(vybrany) : '#2c3448';
+    vctx.fillRect(x, h / 2 - v, 1, v * 2);
+  }
+  // úchytky orezu: biela čiara + malý "úchop" v strede
+  vctx.fillStyle = '#e6eaf2';
+  for (const x of [x0, x1]) {
+    const xx = Math.min(w - 1.5, Math.max(0, x - .75));
+    vctx.fillRect(xx, 0, 1.5, h);
+    vctx.beginPath(); vctx.roundRect(Math.min(w - 6, Math.max(0, x - 3)), h / 2 - 9, 6, 18, 3); vctx.fill();
+  }
+  if (animuj && !pomaly) vlnaCanvas.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
+}
+// ŤAHANIE ÚCHYTIEK: chytí sa tá úchytka, ktorá je bližšie k prstu
+let tahana = null;
+$id('vlnovka').onpointerdown = e => {
+  const p = pady[vybrany];
+  if (!p.zvuk) return;
+  $id('vlnovka').setPointerCapture(e.pointerId);
+  const r = vlnaCanvas.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 100;
+  tahana = Math.abs(x - p.zaciatok) <= Math.abs(x - p.koniec) ? 'zaciatok' : 'koniec';
+  $id('vlnovka').onpointermove(e);
+};
+$id('vlnovka').onpointermove = e => {
+  if (!tahana) return;
+  const p = pady[vybrany], r = vlnaCanvas.getBoundingClientRect();
+  const x = Math.round(Math.min(100, Math.max(0, (e.clientX - r.left) / r.width * 100)));
+  if (tahana === 'zaciatok') p.zaciatok = Math.min(x, p.koniec - 1);
+  else p.koniec = Math.max(x, p.zaciatok + 1);
+  $id('orezText').textContent = `Hrá od ${p.zaciatok} % po ${p.koniec} % zvuku`;
+  kresliVlnu(false);
+};
+$id('vlnovka').onpointerup = $id('vlnovka').onpointercancel = () => {
+  if (!tahana) return;
+  tahana = null; ulozStav(); hraj(vybrany);   // po pustení si výsledok hneď vypočuješ
+};
+
+let kurzorAnim = null;
+function spustiKurzor(trvanieS) {
+  if (pomaly || !trvanieS) return;
+  if (kurzorAnim) kurzorAnim.cancel();
+  const p = pady[vybrany], w = vlnaCanvas.clientWidth;
+  kurzorAnim = $id('kurzor').animate(
+    [{ transform: `translateX(${w * p.zaciatok / 100}px)`, opacity: 1 }, { transform: `translateX(${w * p.koniec / 100}px)`, opacity: 1 }],
+    { duration: trvanieS * 1000, easing: 'linear' });
+}
+
+$id('tlacReverz').onclick = () => {
+  const p = pady[vybrany]; if (!p.zvuk) return;
+  p.reverz = !p.reverz; zvuk(); vyrobBuffer(p); vyber(vybrany); kresliVlnu(true); hraj(vybrany); ulozStav();
+};
+$id('tlacMelodia').onclick = () => {
+  const p = pady[vybrany];
+  p.melodia = !p.melodia;
+  vyber(vybrany); ulozStav();
+  if (p.melodia && !pomaly) $id('roll').animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' });
+};
+$id('tlacNahoda').onclick = () => {
+  zaznamenaj();
+  if (pady[vybrany].melodia) {
+    // náhodná melódia: tóny len zo stupnice, častejšie na dobách, dĺžka 1–2 kroky
+    const st = STUPNICE[stupnica].t, noty = [];
+    for (let k = 0; k < 16; k++) {
+      if (Math.random() < (k % 4 === 0 ? .6 : k % 2 === 0 ? .3 : .12)) {
+        const st2 = Math.floor(Math.random() * (st.length + 1));
+        const t = tonina + (st2 === st.length ? 12 : st[st2]);
+        const d = Math.random() < .4 ? 2 : 1;
+        noty.push({ k, t, d: Math.min(d, 16 - k) });
+      }
+    }
+    melodie[upravovany][vybrany] = noty;
+    kresliRoll(true); ulozStav(); return;
+  }
+  // pravdepodobnosť úderu: najväčšia na dobách, menšia na osminách, najmenšia na šestnástinách
+  vzory[upravovany][vybrany] = Array.from({ length: 16 }, (_, k) => {
+    const sanca = k % 4 === 0 ? .5 : k % 2 === 0 ? .25 : .12;
+    return Math.random() < sanca ? (Math.random() < .25 ? 2 : 1) : 0;
+  });
+  vykresliKroky(true); ulozStav();
+};
+$id('tlacVymazKroky').onclick = () => {
+  zaznamenaj();
+  if (pady[vybrany].melodia) melodie[upravovany][vybrany] = [];
+  else vzory[upravovany][vybrany].fill(0);
+  vykresliKroky(true); ulozStav();
+};
+$id('tlacVymazZvuk').onclick = () => {
+  if (!pady[vybrany].zvuk || !confirm(`Vymazať zvuk zo slotu ${vybrany + 1}?`)) return;
+  Object.assign(pady[vybrany], novyPad());
+  ulozZvuk(vybrany); ulozStav(); vyber(vybrany); vykresliMixer();
+};
+$id('tlacSubor').onclick = () => $id('subor').click();
+$id('subor').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try {
+    const b = await zvuk().decodeAudioData(await f.arrayBuffer());
+    // stereo → mono (priemer kanálov), max 20 s
+    const n = Math.min(b.length, b.sampleRate * 20), mono = new Float32Array(n);
+    for (let ch = 0; ch < b.numberOfChannels; ch++) { const d = b.getChannelData(ch); for (let k = 0; k < n; k++) mono[k] += d[k] / b.numberOfChannels; }
+    pady[vybrany].meno = f.name.replace(/\.[^.]+$/, '').slice(0, 14);
+    nastavZvukPadu(vybrany, { rate: b.sampleRate, data: normalizuj(mono) }, '');
+    hraj(vybrany);
+  } catch (err) { alert('Tento súbor sa nedá načítať. Skús WAV alebo MP3.'); }
+};
+
+
+// =============================================================
+//  SPÄŤ / ZNOVA – história zmien v krokoch, tónoch a songu
+// =============================================================
+// Pred každou zmenou si odložíme "fotku" projektu (ako text JSON).
+// Späť = vráť poslednú fotku, aktuálny stav odlož do "budúcnosti" pre Znova.
+const historia = [], buducnost = [];
+const fotka = () => JSON.stringify({ vzory, melodie, song });
+function zaznamenaj() {
+  historia.push(fotka());
+  if (historia.length > 60) historia.shift();   // pamätáme si posledných 60 krokov
+  buducnost.length = 0;
+  obnovSpatUI();
+}
+function vratFotku(f) {
+  const u = JSON.parse(f);
+  vzory = u.vzory; melodie = u.melodie; song = u.song;
+  vykresliKroky(true); vykresliRetaz(); ulozStav(); obnovSpatUI();
+}
+function obnovSpatUI() {
+  $id('tlacSpat').disabled = !historia.length;
+  $id('tlacZnova').disabled = !buducnost.length;
+}
+$id('tlacSpat').onclick = () => { if (historia.length) { buducnost.push(fotka()); vratFotku(historia.pop()); } };
+$id('tlacZnova').onclick = () => { if (buducnost.length) { historia.push(fotka()); vratFotku(buducnost.pop()); } };
+function vymazHistoriu() { historia.length = 0; buducnost.length = 0; obnovSpatUI(); }
+
+// KOPÍROVANIE VZORU: ťukni na kopírovať, potom na cieľový vzor
+let kopirujZ = -1;
+$id('tlacKopiruj').onclick = () => {
+  kopirujZ = kopirujZ >= 0 ? -1 : upravovany;
+  obnovKopirovanie();
+};
+function obnovKopirovanie() {
+  $id('tlacKopiruj').classList.toggle('zap', kopirujZ >= 0);
+  segVzory.tlacidla.forEach((b, i) => b.classList.toggle('ciel', kopirujZ >= 0 && i !== kopirujZ));
+  if (kopirujZ >= 0) $id('napoveda').textContent = `Ťukni na vzor, do ktorého sa skopíruje ${PISMENA[kopirujZ]}`;
+  else obnovRezimy();
+}
+function skopirujDo(ciel) {
+  zaznamenaj();
+  vzory[ciel] = vzory[kopirujZ].map(r => r.slice());
+  melodie[ciel] = melodie[kopirujZ].map(n => n.map(x => ({ ...x })));
+  kopirujZ = -1;
+  obnovKopirovanie();
+  ulozStav();
+}
+
+// =============================================================
+//  8. SEKVENCER: vzory, akcenty, swing, song
+// =============================================================
+const krokEl = [], bezecEl = [];   // bežec = čiarka pod krokom, ktorý práve hrá
+for (let s = 0; s < 4; s++) {
+  const sk = document.createElement('div'); sk.className = 'skupina';
+  for (let j = 0; j < 4; j++) {
+    const k = s * 4 + j, b = document.createElement('button');
+    b.className = 'krok'; b.setAttribute('aria-label', `Krok ${k + 1}`);
+    b.onclick = () => {
+      // ťuk: vypnutý → normálny → silný → vypnutý
+      zaznamenaj();
+      const r = vzory[upravovany][vybrany];
+      r[k] = (r[k] + 1) % 3;
+      if (r[k] && !hraBeat) hraj(vybrany, 0, r[k] === 2 ? 1 : 0.65);
+      vykresliKroky(); ulozStav();
+      if (!pomaly) b.animate([{ transform: 'scale(.8)' }, { transform: 'scale(1.06)' }, { transform: 'none' }], { duration: 300, easing: 'ease-out' });
+    };
+    const obal = document.createElement('div'), bez = document.createElement('span');
+    bez.className = 'krok-bezec';
+    obal.append(b, bez); sk.appendChild(obal); krokEl.push(b); bezecEl.push(bez);
+  }
+  $id('kroky').appendChild(sk);
+}
+function vykresliKroky(animuj) {
+  if (pady[vybrany].melodia) { kresliRoll(); return; }
+  const r = vzory[upravovany][vybrany];
+  krokEl.forEach((b, k) => { b.classList.toggle('zap', r[k] === 1); b.classList.toggle('silny', r[k] === 2); });
+  $id('kroky').classList.toggle('stlmene', !hlasitostKanala(pady[vybrany]));
+  if (animuj && !pomaly) krokEl.forEach((b, k) => b.animate([{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }],
+    { duration: 300, delay: k * 12, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
+}
+
+// VZORY: čipy A–D. Biely = ten, ktorý upravuješ; bodka = ten, ktorý hrá; blikajúci obrys = čaká na koniec taktu.
+const segVzory = (() => {
+  const tlacidla = [...PISMENA].map((pismeno, i) => {
+    const b = document.createElement('button');
+    b.innerHTML = `${pismeno}<span class="bodka"></span>`;
+    b.setAttribute('aria-label', `Vzor ${pismeno}`);
+    b.onclick = () => {
+      if (kopirujZ >= 0 && i !== kopirujZ) skopirujDo(i);
+      else if (kopirujZ >= 0) { kopirujZ = -1; obnovKopirovanie(); }
+      upravovany = i;
+      if (!songRezim) { if (hraBeat && i !== aktivny) cakajuci = i; else { aktivny = i; cakajuci = -1; } }
+      segVzory.nastav(i); vykresliKroky(true); obnovUdaje();
+    };
+    $id('vzory').appendChild(b);
+    return b;
+  });
+  return {
+    tlacidla,
+    nastav(i) { tlacidla.forEach((b, j) => { b.classList.toggle('zap', j === i); b.classList.toggle('caka', j === cakajuci); }); }
+  };
+})();
+function obnovBodkyVzorov(hra) {
+  segVzory.tlacidla.forEach((b, i) => { b.classList.toggle('hra', hraBeat && i === hra); b.classList.toggle('caka', i === cakajuci); });
+}
+
+$id('bpm').oninput = e => {
+  bpm = +e.target.value;
+  $id('bpmText').firstChild.nodeValue = bpm;
+  nastavPosuvnik(e.target);
+  if (fx) nastavEfekty(fx, ctx);   // ozvena je zviazaná s tempom
+  ulozStav();
+};
+$id('tlacMetronom').onclick = e => { metronom = !metronom; e.currentTarget.classList.toggle('zap', metronom); };
+$id('tlacZivy').onclick = e => { zivyZaznam = !zivyZaznam; e.currentTarget.classList.toggle('zap', zivyZaznam); };
+$id('tlacSong').onclick = e => {
+  songRezim = !songRezim; e.currentTarget.classList.toggle('zap', songRezim);
+  songPozicia = 0; obnovUdaje(); ulozStav();
+};
+
+// PLÁNOVAČ ("príbeh dvoch hodín"): každých 25 ms pozrieme 0,12 s dopredu
+// a údery naplánujeme na presný čas hodín zvukovej karty.
+let hraBeat = false, krok = 0, dalsiCas = 0, casovac = null, casKroku0 = 0, songPozicia = 0;
+let zobrazenyKrok = -1, hranyVzor = -1, hranaPozicia = -1, casZobrazeneho = 0;
+const fronta = [];
+const dlzkaKroku = () => 60 / bpm / 4;      // 1 krok = šestnástinová nota
+
+function planovac() {
+  while (dalsiCas < ctx.currentTime + 0.12) {
+    let pozicia = -1;
+    if (krok === 0) {
+      if (songRezim && song.length) { pozicia = songPozicia; aktivny = song[songPozicia]; songPozicia = (songPozicia + 1) % song.length; }
+      else if (cakajuci >= 0) { aktivny = cakajuci; cakajuci = -1; }
+      casKroku0 = dalsiCas;
+    }
+    // SWING: každý druhý krok trochu oneskoríme – rytmus začne "hojdať"
+    const t = dalsiCas + (krok % 2 ? swing / 100 * dlzkaKroku() * 0.5 : 0);
+    const v = vzory[aktivny], kd = dlzkaKroku();
+    for (let p = 0; p < POCET; p++) {
+      const pad = pady[p];
+      if (pad.melodia) {
+        for (const n of melodie[aktivny][p]) if (n.k === krok) {
+          if (pad.zvuk) hraj(p, t, 0.9, n.t, p, n.d * kd);
+          midiNota(kanalMidi(p), pad.koren + n.t, 100, t, n.d * kd * 0.95);
+        }
+      } else if (v[p][krok]) {
+        if (pad.zvuk) hraj(p, t, v[p][krok] === 2 ? 1 : 0.65);
+        midiNota(9, notaBicich(p), v[p][krok] === 2 ? 127 : 90, t, kd * 0.5);
+      }
+    }
+    if (metronom && krok % 4 === 0) klik(t, krok === 0);
+    // MIDI clock: 24 impulzov na štvrťovú notu = 6 na jeden krok
+    if (midiOut && posielatClock) for (let j = 0; j < 6; j++) poslatMidi([0xF8], dalsiCas + j * kd / 6);
+    fronta.push({ krok, cas: t, vzor: aktivny, pozicia });
+    dalsiCas += dlzkaKroku();
+    krok = (krok + 1) % 16;
+  }
+}
+
+$id('tlacHraj').onclick = () => {
+  zvuk();
+  hraBeat = !hraBeat;
+  $id('tlacHraj').classList.toggle('hra', hraBeat);
+  $id('tlacHraj').setAttribute('aria-label', hraBeat ? 'Zastaviť' : 'Prehrať');
+  if (hraBeat) {
+    krok = 0; songPozicia = 0; dalsiCas = ctx.currentTime + 0.05; fronta.length = 0;
+    if (midiOut && posielatClock) poslatMidi([0xFA], dalsiCas);   // Start
+    planovac();
+    casovac = setInterval(planovac, 25);
+  } else {
+    clearInterval(casovac);
+    if (midiOut) { if (posielatClock) poslatMidi([0xFC]); for (const ch of [0, 9]) poslatMidi([0xB0 + ch, 123, 0]); } // Stop + všetky tóny vypnúť
+    if (zobrazenyKrok >= 0) bezecEl[zobrazenyKrok].classList.remove('teraz');
+    zobrazenyKrok = hranyVzor = hranaPozicia = -1;
+    aktivny = upravovany; cakajuci = -1;
+    obnovBodkyVzorov(-1); vykresliRetaz(); obnovUdaje(); kresliRoll();
+  }
+};
+
+// ŽIVÉ NAHRÁVANIE: úder zapíšeme do najbližšieho kroku (kvantizácia).
+// outputLatency = ako dlho ide zvuk z appky do reproduktora; o toľko neskôr ho počuješ.
+function zivyKrok(g) {
+  if (!hraBeat || !zivyZaznam) return;
+  const teraz = ctx.currentTime - (ctx.outputLatency || ctx.baseLatency || 0);
+  let k = Math.round((teraz - casKroku0) / dlzkaKroku());
+  k = ((k % 16) + 16) % 16;
+  if (!vzory[aktivny][g][k]) { zaznamenaj(); vzory[aktivny][g][k] = 1; }
+  if (aktivny === upravovany && g === vybrany) vykresliKroky();
+  ulozStav();
+}
+
+function zivyTon(ton) {
+  if (!hraBeat || !zivyZaznam) return;
+  const teraz = ctx.currentTime - (ctx.outputLatency || ctx.baseLatency || 0);
+  let k = Math.round((teraz - casKroku0) / dlzkaKroku());
+  k = ((k % 16) + 16) % 16;
+  const noty = melodie[aktivny][vybrany];
+  if (!noty.some(n => n.k === k && n.t === ton)) { zaznamenaj(); noty.push({ k, t: ton, d: 1 }); }
+  if (!pady[vybrany].melodia) { pady[vybrany].melodia = true; vyber(vybrany); }
+  else if (aktivny === upravovany) kresliRoll();
+  ulozStav();
+}
+
+// ŤUKNI TEMPO: priemer posledných intervalov medzi ťuknutiami
+let tapy = [];
+$id('tlacTap').onclick = () => {
+  const t = performance.now();
+  if (tapy.length && t - tapy[tapy.length - 1] > 2000) tapy = [];
+  tapy.push(t); tapy = tapy.slice(-5);
+  if (tapy.length >= 2) {
+    const priemer = (tapy[tapy.length - 1] - tapy[0]) / (tapy.length - 1);
+    const nove = Math.round(Math.min(180, Math.max(60, 60000 / priemer)));
+    $id('bpm').value = nove; $id('bpm').oninput({ target: $id('bpm') });
+    $id('tlacTap').textContent = `Ťukaj sem do rytmu (${nove} BPM)`;
+  }
+};
+
+// ---------- SONG ----------
+function vykresliRetaz() {
+  const r = $id('retaz');
+  r.innerHTML = '';
+  if (!song.length) { r.innerHTML = '<span class="prazdna-retaz">Pridaj vzory tlačidlami nižšie.</span>'; return; }
+  song.forEach((v, i) => {
+    const b = document.createElement('button');
+    b.className = 'clanok' + (songRezim && hraBeat && i === hranaPozicia ? ' teraz' : '');
+    b.textContent = PISMENA[v];
+    b.setAttribute('aria-label', `Takt ${i + 1}: vzor ${PISMENA[v]}, ťuk odstráni`);
+    b.onclick = () => {
+      const anim = pomaly ? null : b.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(.6)', opacity: 0 }], { duration: 180, easing: 'ease-in' });
+      const zmaz = () => { zaznamenaj(); song.splice(i, 1); vykresliRetaz(); ulozStav(); };
+      anim ? anim.onfinish = zmaz : zmaz();
+    };
+    r.appendChild(b);
+  });
+}
+PISMENA.split('').forEach((p, i) => {
+  const b = document.createElement('button');
+  b.textContent = '+' + p;
+  b.onclick = () => {
+    if (song.length >= 32) return;
+    zaznamenaj(); song.push(i); vykresliRetaz(); ulozStav();
+    if (!pomaly) $id('retaz').lastChild.animate([{ transform: 'scale(.5)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 350, easing: 'cubic-bezier(.3,1.5,.5,1)' });
+  };
+  $id('pridaj').appendChild(b);
+});
+$id('tlacVymazSong').onclick = () => { if (song.length && confirm('Vymazať celý song?')) { zaznamenaj(); song = []; vykresliRetaz(); ulozStav(); } };
+
+function obnovUdaje() {
+  $id('tlacVymazVzor').textContent = `Vymazať vzor ${PISMENA[upravovany]}`;
+  const hra = hraBeat ? hranyVzor : upravovany;
+  // Neopakujeme to, čo už vidno na čipoch – ukážeme, kde v skladbe sme
+  $id('udajVpravo').textContent = songRezim
+    ? `Song, takt ${hraBeat && hranaPozicia >= 0 ? hranaPozicia + 1 : 1} z ${song.length || 0}`
+    : hraBeat ? 'Slučka' : '';
+}
+
+// =============================================================
+//  9. MIXÉR
+// =============================================================
+const kanalEl = [];
+function vykresliMixer() {
+  const box = $id('kanaly');
+  box.innerHTML = ''; kanalEl.length = 0;
+  for (let i = 0; i < 16; i++) {
+    const g = banka * 16 + i, p = pady[g];
+    const r = document.createElement('div');
+    r.className = 'kanal' + (p.zvuk ? '' : ' prazdny');
+    r.style.setProperty('--farba', farba(g));
+    r.innerHTML = `<span class="pasik"></span><button class="kmeno"></button>
+      <input type="range" min="0" max="150" aria-label="Hlasitosť"><button class="ms mute">M</button><button class="ms solo">S</button>`;
+    r.querySelector('.kmeno').textContent = p.zvuk ? p.meno : `Slot ${g + 1}`;
+    r.querySelector('.kmeno').onclick = () => { vyber(g); if (p.zvuk) hraj(g); };
+    const fader = r.querySelector('input');
+    fader.value = p.hlasitost; nastavPosuvnik(fader);
+    fader.oninput = () => { p.hlasitost = +fader.value; nastavPosuvnik(fader); obnovKanaly(); if (g === vybrany) vyber(g); ulozStav(); };
+    r.querySelector('.mute').onclick = () => { p.stlmeny = !p.stlmeny; obnovKanaly(); obnovMixerHodnoty(); vykresliKroky(); ulozStav(); };
+    r.querySelector('.solo').onclick = () => { p.solo = !p.solo; obnovKanaly(); obnovMixerHodnoty(); vykresliKroky(); ulozStav(); };
+    box.appendChild(r); kanalEl.push(r);
+  }
+  obnovMixerHodnoty(); obnovMixerVyber();
+}
+function obnovMixerHodnoty() {
+  kanalEl.forEach((r, i) => {
+    const p = pady[banka * 16 + i];
+    r.querySelector('.mute').classList.toggle('zap', p.stlmeny);
+    r.querySelector('.solo').classList.toggle('zap', p.solo);
+    const f = r.querySelector('input'); f.value = p.hlasitost; nastavPosuvnik(f);
+  });
+}
+function obnovMixerVyber() { kanalEl.forEach((r, i) => r.classList.toggle('vybrany', banka * 16 + i === vybrany)); }
+// Ukazovateľ úrovne: pri údere vyskočí podľa sily a padne
+function meter(g, sila) {
+  if (pomaly || Math.floor(g / 16) !== banka || !kanalEl.length) return;
+  kanalEl[g % 16].querySelector('.pasik').animate(
+    [{ opacity: 1, transform: `scaleY(${0.6 + sila * 0.6})` }, { opacity: .35, transform: 'scaleY(1)' }],
+    { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
+}
+
+// =============================================================
+//  10. EFEKTY
+// =============================================================
+const POSUVNIKY_EFEKTOV = {
+  efDrive: ['drive', v => v + ' %'],
+  efFilter: ['filter', v => v >= 100 ? 'otvorený' : Math.round(filterHz(v)) + ' Hz'],
+  efDelay: ['delay', v => v + ' %'],
+  efDozvuk: ['dozvuk', v => v + ' %'],
+  efSwing: ['swing', v => v + ' %']
+};
+function obnovEfektyUI() {
+  for (const [id, [k, t]] of Object.entries(POSUVNIKY_EFEKTOV)) {
+    const v = k === 'swing' ? swing : efekty[k];
+    $id(id).value = v; $id(id + 'Text').textContent = t(v); nastavPosuvnik($id(id));
+  }
+}
+for (const [id, [k, t]] of Object.entries(POSUVNIKY_EFEKTOV)) {
+  $id(id).oninput = e => {
+    const v = +e.target.value;
+    if (k === 'swing') swing = v; else efekty[k] = v;
+    $id(id + 'Text').textContent = t(v); nastavPosuvnik(e.target);
+    if (fx) nastavEfekty(fx, ctx);
+    ulozStav();
+  };
+}
+
+// =============================================================
+//  11. EXPORT – OfflineAudioContext vyrenderuje zvuk rýchlejšie ako v reálnom čase
+// =============================================================
+async function vyrenderuj(poradie, chvost, moznosti = {}) {
+  zvuk();
+  pady.forEach(p => { if (p.zvuk && !p.buffer) vyrobBuffer(p); });
+  const kd = dlzkaKroku(), R = 44100;
+  const oc = new OfflineAudioContext(2, Math.ceil((poradie.length * 16 * kd + chvost) * R), R);
+  let vstup = oc.destination;
+  if (!moznosti.sucho) {   // stopy pre Cubase sú "suché" – efekty si dáš v Cubase
+    const e = postavEfekty(oc), komp = oc.createDynamicsCompressor();
+    e.vystup.connect(komp).connect(oc.destination);
+    vstup = e.vstup;
+  }
+  const kan = postavKanaly(oc, vstup);
+  const jeden = moznosti.lenPad;
+  if (jeden !== undefined) kan[jeden].g.gain.value = pady[jeden].hlasitost / 100; // stopa hrá aj keď nie je sólo
+  poradie.forEach((vz, r) => {
+    for (let k = 0; k < 16; k++) {
+      const t = (r * 16 + k) * kd + (k % 2 ? swing / 100 * kd * 0.5 : 0);
+      for (let p = 0; p < POCET; p++) {
+        if (jeden !== undefined && p !== jeden) continue;
+        const pad = pady[p];
+        if (!pad.buffer || (jeden === undefined && !hlasitostKanala(pad))) continue;
+        if (pad.melodia) { for (const n of melodie[vz][p]) if (n.k === k) zahrajDo(oc, kan[p], pad, t, 0.9, n.t, n.d * kd); }
+        else if (vzory[vz][p][k]) zahrajDo(oc, kan[p], pad, t, vzory[vz][p][k] === 2 ? 1 : 0.65, 0);
+      }
+    }
+  });
+  return oc.startRendering();
+}
+// WAV = 44-bajtová hlavička + čísla vzoriek ako 16-bitové celé čísla
+function naWav(buf) {
+  const ch = buf.numberOfChannels, n = buf.length, R = buf.sampleRate;
+  const dv = new DataView(new ArrayBuffer(44 + n * ch * 2));
+  const pis = (o, s) => [...s].forEach((z, i) => dv.setUint8(o + i, z.charCodeAt(0)));
+  pis(0, 'RIFF'); dv.setUint32(4, 36 + n * ch * 2, true); pis(8, 'WAVE');
+  pis(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, ch, true);
+  dv.setUint32(24, R, true); dv.setUint32(28, R * ch * 2, true); dv.setUint16(32, ch * 2, true); dv.setUint16(34, 16, true);
+  pis(36, 'data'); dv.setUint32(40, n * ch * 2, true);
+  const kan = Array.from({ length: ch }, (_, c) => buf.getChannelData(c));
+  let o = 44;
+  for (let i = 0; i < n; i++) for (let c = 0; c < ch; c++) {
+    const s = Math.max(-1, Math.min(1, kan[c][i]));
+    dv.setInt16(o, s < 0 ? s * 0x8000 : s * 0x7fff, true); o += 2;
+  }
+  return new Blob([dv], { type: 'audio/wav' });
+}
+function stiahni(blob, nazov) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = nazov; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+async function sPotvrdenim(tlacidlo, praca) {
+  const povodny = tlacidlo.textContent;
+  tlacidlo.textContent = 'Pracujem…';
+  try { await praca(); tlacidlo.textContent = 'Hotovo'; }
+  catch (e) { tlacidlo.textContent = 'Nepodarilo sa'; }
+  setTimeout(() => tlacidlo.textContent = povodny, 1600);
+}
+$id('tlacExportVzor').onclick = e => sPotvrdenim(e.currentTarget, async () =>
+  stiahni(naWav(await vyrenderuj([upravovany], 2.5)), `sampler-vzor-${PISMENA[upravovany]}.wav`));
+$id('tlacExportSong').onclick = e => sPotvrdenim(e.currentTarget, async () => {
+  if (!song.length) throw new Error('prázdny song');
+  stiahni(naWav(await vyrenderuj(song, 2.5)), 'sampler-song.wav');
+});
+$id('tlacDoPadu').onclick = e => sPotvrdenim(e.currentTarget, async () => {
+  const volny = pady.findIndex(p => !p.zvuk);
+  if (volny < 0) { alert('Všetkých 64 slotov je plných.'); throw new Error('plné'); }
+  const b = await vyrenderuj([upravovany], 0);
+  const l = b.getChannelData(0), p = b.getChannelData(1), mono = new Float32Array(b.length);
+  for (let k = 0; k < b.length; k++) mono[k] = (l[k] + p[k]) / 2;
+  pady[volny].meno = 'Vzor ' + PISMENA[upravovany];
+  banka = Math.floor(volny / 16); segBanky.nastav(banka);
+  nastavZvukPadu(volny, { rate: b.sampleRate, data: normalizuj(mono) }, '');
+});
+$id('tlacVymazVzor').onclick = () => {
+  if (confirm(`Vymazať vzor ${PISMENA[upravovany]}? Dá sa to vrátiť tlačidlom Späť.`)) {
+    zaznamenaj(); vzory[upravovany] = prazdnyVzor(); melodie[upravovany] = prazdneMelodie(); vykresliKroky(true); ulozStav();
+  }
+};
+$id('tlacReset').onclick = () => {
+  if (!confirm('Nahradiť sloty 1–10 základnými zvukmi?')) return;
+  nacitajBicie(); vyber(vybrany); vykresliMixer(); kresliVlnu(true);
+};
+function nacitajBicie() {
+  Object.entries(BICIE).forEach(([meno, vyrobZvuk], i) => {
+    Object.assign(pady[i], novyPad(), { meno, zvuk: vyrobZvuk(), melodia: meno === 'Bass' || meno === 'Pluck', koren: meno === 'Bass' ? 36 : 60 });
+    ulozZvuk(i);
+  });
+  obnovKanaly(); ulozStav();
+}
+
+
+// =============================================================
+//  11b. PIANO ROLL – riadky = tóny stupnice (2 oktávy), stĺpce = 16 krokov
+// =============================================================
+const roll = $id('roll'), rctx = roll.getContext('2d');
+const RIADOK = 28, POPIS = 36;           // výška riadku a šírka stĺpca s názvami tónov
+let rollRiadky = [], rollW = 0, rollAkcia = null;
+
+function riadkyRollu() {
+  const st = STUPNICE[stupnica].t, r = [];
+  for (let o = 0; o < 2; o++) for (const x of st) r.push(tonina + o * 12 + x);
+  r.push(tonina + 24);
+  return r.reverse();                    // vysoké tóny hore, ako na klavíri postavenom nabok
+}
+const sirkaKroku = () => (rollW - POPIS) / 16;
+
+function kresliRoll(animuj) {
+  if (!pady[vybrany] || !pady[vybrany].melodia) return;
+  const dpr = devicePixelRatio || 1;
+  rollRiadky = riadkyRollu();
+  rollW = roll.clientWidth;
+  const h = rollRiadky.length * RIADOK;
+  if (roll.height !== Math.round(h * dpr) || roll.width !== Math.round(rollW * dpr)) {
+    roll.width = rollW * dpr; roll.height = h * dpr; roll.style.height = h + 'px';
+  }
+  rctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  rctx.clearRect(0, 0, rollW, h);
+  const sk = sirkaKroku();
+  // riadky: základný tón tóniny (napr. C) je svetlejší – orientačný bod
+  rollRiadky.forEach((t, i) => {
+    const koren = ((t - tonina) % 12 + 12) % 12 === 0;
+    rctx.fillStyle = koren ? '#1f2537' : '#181d2b';
+    rctx.fillRect(POPIS, i * RIADOK, rollW - POPIS, RIADOK - 1);
+    rctx.fillStyle = koren ? '#e6eaf2' : '#8a93ab';
+    rctx.font = '500 12px Chakra, system-ui';
+    rctx.textBaseline = 'middle';
+    rctx.fillText(menoTonu(t), 2, i * RIADOK + RIADOK / 2);
+  });
+  // zvislé čiary: tenké medzi krokmi, hrubšie medzi dobami
+  rctx.fillStyle = '#10141f';
+  for (let k = 1; k < 16; k++) { const s = k % 4 === 0 ? 3 : 1; rctx.fillRect(POPIS + k * sk - s / 2, 0, s, h); }
+  // tóny
+  const noty = melodie[upravovany][vybrany];
+  rctx.fillStyle = farba(vybrany);
+  for (const n of noty) {
+    const i = rollRiadky.indexOf(n.t);
+    if (i < 0) continue;                 // tón mimo stupnice sa nekreslí (ale hrá)
+    const x = POPIS + n.k * sk + 1.5, w = Math.min(n.d, 16 - n.k) * sk - 3, y = i * RIADOK + 3;
+    rctx.fillStyle = farba(vybrany);
+    rctx.beginPath(); rctx.roundRect(x, y, w, RIADOK - 7, 4); rctx.fill();
+    rctx.fillStyle = 'rgba(0,0,0,.28)';                     // úchytka dĺžky na pravom okraji
+    rctx.fillRect(x + w - 4, y + 5, 2, RIADOK - 17);
+  }
+  // bežec: plynulá čiara, nie skoky po krokoch
+  if (hraBeat && hranyVzor === upravovany && zobrazenyKrok >= 0) {
+    const pos = zobrazenyKrok + Math.min(1, Math.max(0, (ctx.currentTime - casZobrazeneho) / dlzkaKroku()));
+    rctx.fillStyle = 'rgba(230,234,242,.9)';
+    rctx.fillRect(POPIS + pos * sk - 1, 0, 2, h);
+  }
+  if (animuj && !pomaly) roll.animate([{ opacity: .3 }, { opacity: 1 }], { duration: 300, easing: 'ease-out' });
+}
+
+function bodVRolli(e) {
+  const r = roll.getBoundingClientRect();
+  const x = e.clientX - r.left, y = e.clientY - r.top;
+  return { x, k: Math.min(15, Math.max(0, Math.floor((x - POPIS) / sirkaKroku()))),
+           riadok: Math.min(rollRiadky.length - 1, Math.max(0, Math.floor(y / RIADOK))), naPopise: x < POPIS };
+}
+// Ťuk na prázdne = nový tón (potiahnutím doprava ho predĺžiš).
+// Ťuk na tón = zmazať. Ťahať tón = presunúť (hore/dole iný tón, doprava/doľava iný čas).
+// Ťahať pravý okraj tónu = zmeniť dĺžku.
+roll.onpointerdown = e => {
+  e.preventDefault();
+  roll.setPointerCapture(e.pointerId);
+  const { x, k, riadok, naPopise } = bodVRolli(e), t = rollRiadky[riadok], noty = melodie[upravovany][vybrany];
+  if (naPopise) { hraj(vybrany, 0, 0.9, t, vybrany, 0.3); return; }   // ťuk na názov tónu = vypočuť si ho
+  zaznamenaj();
+  const n = noty.find(n => n.t === t && k >= n.k && k < n.k + n.d);
+  if (n) {
+    const pravyOkraj = POPIS + (n.k + n.d) * sirkaKroku();
+    rollAkcia = { n, typ: pravyOkraj - x < 14 ? 'dlzka' : 'presun', pohol: false,
+                  odK: k, odRiadok: riadok, povodneK: n.k, povodnyRiadok: rollRiadky.indexOf(n.t) };
+  } else {
+    const nova = { k, t, d: 1 };
+    noty.push(nova);
+    rollAkcia = { n: nova, typ: 'nova', pohol: false };
+    hraj(vybrany, 0, 0.9, t, vybrany, dlzkaKroku() * 2);
+    navigator.vibrate?.(6);
+  }
+  kresliRoll();
+};
+roll.onpointermove = e => {
+  if (!rollAkcia) return;
+  const { k, riadok } = bodVRolli(e), a = rollAkcia, n = a.n;
+  if (a.typ === 'presun') {
+    const novyK = Math.min(16 - n.d, Math.max(0, a.povodneK + k - a.odK));
+    const novyR = Math.min(rollRiadky.length - 1, Math.max(0, a.povodnyRiadok + riadok - a.odRiadok));
+    const novyT = rollRiadky[novyR];
+    if (novyK !== n.k || novyT !== n.t) {
+      if (novyT !== n.t) hraj(vybrany, 0, 0.7, novyT, vybrany, dlzkaKroku());  // počuješ, kam ťaháš
+      n.k = novyK; n.t = novyT; a.pohol = true; kresliRoll();
+    }
+  } else {
+    const d = Math.max(1, Math.min(16 - n.k, k - n.k + 1));
+    if (d !== n.d) { n.d = d; a.pohol = true; kresliRoll(); }
+  }
+};
+roll.onpointerup = roll.onpointercancel = () => {
+  if (!rollAkcia) return;
+  if (rollAkcia.typ !== 'nova' && !rollAkcia.pohol) {
+    const noty = melodie[upravovany][vybrany];
+    noty.splice(noty.indexOf(rollAkcia.n), 1);
+  }
+  rollAkcia = null; kresliRoll(); ulozStav();
+};
+
+// =============================================================
+//  11c. MIDI SÚBOR (.mid) – štandard, ktorý otvorí každá DAW
+// =============================================================
+// MIDI súbor = hlavička "MThd" + stopy "MTrk". Každá udalosť má "deltu" = koľko
+// tikov uplynulo od predošlej. Delta sa zapisuje ako VLQ: 7 bitov na bajt, najvyšší bit = "pokračuje".
+// Bicie na štandardné GM noty – im rozumie Groove Agent aj každá bicia súprava
+const GM = { 'Kick': 36, 'Snare': 38, 'Clap': 39, 'Hi-hat': 42, 'Tom low': 45, 'Open hat': 46, 'Tom high': 50, 'Cowbell': 56 };
+const notaBicich = p => GM[pady[p].meno] ?? Math.min(127, 36 + p);
+const kanalMidi = p => { const c = p % 15; return c >= 9 ? c + 1 : c; };   // kanál 10 (index 9) nechávame bicím
+function vlq(n) {
+  const b = [n & 0x7f];
+  while ((n >>= 7)) b.unshift((n & 0x7f) | 0x80);
+  return b;
+}
+function stopaMidi(nazov, udalosti) {
+  udalosti.sort((a, b) => a.tik - b.tik || (a.data[0] & 0xF0) - (b.data[0] & 0xF0)); // note-off (0x80) pred note-on (0x90)
+  const meno = [...new TextEncoder().encode(nazov)];
+  const bajty = [0, 0xFF, 0x03, ...vlq(meno.length), ...meno];
+  let pred = 0;
+  for (const u of udalosti) { bajty.push(...vlq(u.tik - pred), ...u.data); pred = u.tik; }
+  bajty.push(0, 0xFF, 0x2F, 0);                     // koniec stopy
+  const d = bajty.length;
+  return [0x4D, 0x54, 0x72, 0x6B, d >>> 24, (d >> 16) & 255, (d >> 8) & 255, d & 255, ...bajty];
+}
+function vytvorMidi(poradie) {
+  const PPQ = 96, TIK = PPQ / 4;                     // 96 tikov na štvrťovú notu, 24 na krok
+  const tikKroku = (r, k) => (r * 16 + k) * TIK + (k % 2 ? Math.round(swing / 100 * TIK * 0.5) : 0);
+  const us = Math.round(60000000 / bpm);              // tempo = mikrosekundy na štvrťovú notu
+  const stopy = [stopaMidi('Tempo', [
+    { tik: 0, data: [0xFF, 0x51, 3, (us >> 16) & 255, (us >> 8) & 255, us & 255] },
+    { tik: 0, data: [0xFF, 0x58, 4, 4, 2, 24, 8] }    // takt 4/4
+  ])];
+  const bicie = [];
+  pady.forEach((pad, p) => {
+    if (!pad.melodia) poradie.forEach((vz, r) => vzory[vz][p].forEach((v, k) => {
+      if (!v) return;
+      const t = tikKroku(r, k);
+      bicie.push({ tik: t, data: [0x99, notaBicich(p), v === 2 ? 127 : 90] }, { tik: t + TIK - 1, data: [0x89, notaBicich(p), 0] });
+    }));
+  });
+  if (bicie.length) stopy.push(stopaMidi('Bicie (Groove Agent)', bicie));
+  pady.forEach((pad, p) => {
+    if (!pad.melodia) return;
+    const ch = kanalMidi(p), u = [];
+    poradie.forEach((vz, r) => melodie[vz][p].forEach(n => {
+      const t = tikKroku(r, n.k), nota = Math.max(0, Math.min(127, pad.koren + n.t));
+      u.push({ tik: t, data: [0x90 + ch, nota, 100] }, { tik: t + n.d * TIK - 1, data: [0x80 + ch, nota, 0] });
+    }));
+    if (u.length) stopy.push(stopaMidi(pad.meno || `Slot ${p + 1}`, u));
+  });
+  const hlavicka = [0x4D, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 1, 0, stopy.length, PPQ >> 8, PPQ & 255];
+  return new Blob([new Uint8Array([...hlavicka, ...stopy.flat()])], { type: 'audio/midi' });
+}
+$id('tlacMidiVzor').onclick = e => sPotvrdenim(e.currentTarget, async () => stiahni(vytvorMidi([upravovany]), `sampler-vzor-${PISMENA[upravovany]}.mid`));
+$id('tlacMidiSong').onclick = e => sPotvrdenim(e.currentTarget, async () => {
+  if (!song.length) throw new Error('prázdny song');
+  stiahni(vytvorMidi(song), 'sampler-song.mid');
+});
+
+// STOPY: každý pad zvlášť, bez efektov, všetky rovnako dlhé → v Cubase sedia pod sebou
+const pockaj = ms => new Promise(r => setTimeout(r, ms));
+$id('tlacStopy').onclick = e => sPotvrdenim(e.currentTarget, async () => {
+  const poradie = song.length ? song : [upravovany];
+  const hraju = pady.map((pad, p) => pad.zvuk && !pad.stlmeny && poradie.some(vz =>
+    pad.melodia ? melodie[vz][p].length : vzory[vz][p].some(Boolean))).map((h, p) => h ? p : -1).filter(p => p >= 0);
+  if (!hraju.length) throw new Error('nič nehrá');
+  for (const p of hraju) {
+    const buf = await vyrenderuj(poradie, 1.5, { lenPad: p, sucho: true });
+    const meno = (pady[p].meno || 'slot').replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'slot';
+    stiahni(naWav(buf), `${String(p + 1).padStart(2, '0')} ${meno}.wav`);
+    await pockaj(600);                       // prehliadač nechce veľa sťahovaní naraz
+  }
+});
+
+// =============================================================
+//  11d. WEB MIDI – spojenie s Cubase a MIDI klávesmi naživo
+// =============================================================
+let midiPristup = null, midiOut = null, midiIn = null, posielatNoty = true, posielatClock = false, riaditZCubase = false;
+let clockCasy = [];
+// Čas zvukovej karty → čas, ktorý chce MIDI (performance.now). Tak MIDI ide presne s beatom.
+function poslatMidi(data, kedyAudio) {
+  if (!midiOut) return;
+  const ts = kedyAudio === undefined ? undefined : performance.now() + Math.max(0, kedyAudio - ctx.currentTime) * 1000;
+  try { midiOut.send(data, ts); } catch (e) {}
+}
+function midiNota(ch, nota, sila, kedy, dlzka) {
+  if (!midiOut || !posielatNoty) return;
+  poslatMidi([0x90 + ch, nota, sila], kedy);
+  poslatMidi([0x80 + ch, nota, 0], kedy + dlzka);
+}
+function naplnMidiZoznamy() {
+  const vyplnit = (sel, porty, vybrany) => {
+    sel.innerHTML = '';
+    sel.add(new Option('Žiadny', ''));
+    for (const p of porty.values()) sel.add(new Option(p.name, p.id));
+    if (vybrany) sel.value = vybrany.id;
+  };
+  vyplnit($id('midiVystup'), midiPristup.outputs, midiOut);
+  vyplnit($id('midiVstup'), midiPristup.inputs, midiIn);
+}
+$id('tlacMidiPripojit').onclick = async e => {
+  if (!navigator.requestMIDIAccess) { alert('Tento prehliadač nepodporuje MIDI. Skús Chrome.'); return; }
+  try {
+    midiPristup = await navigator.requestMIDIAccess();
+    midiPristup.onstatechange = naplnMidiZoznamy;     // zapojíš kábel → zoznam sa obnoví
+    naplnMidiZoznamy();
+    $id('midiNastavenia').hidden = false;
+    e.target.textContent = 'MIDI pripojené';
+  } catch (err) { alert('MIDI sa nepodarilo pripojiť: ' + err.message); }
+};
+$id('midiVystup').onchange = e => { midiOut = e.target.value ? midiPristup.outputs.get(e.target.value) : null; };
+$id('midiVstup').onchange = e => {
+  if (midiIn) midiIn.onmidimessage = null;
+  midiIn = e.target.value ? midiPristup.inputs.get(e.target.value) : null;
+  if (midiIn) midiIn.onmidimessage = prijmiMidi;
+};
+$id('tlacMidiNoty').onclick = e => { posielatNoty = !posielatNoty; e.currentTarget.classList.toggle('zap', posielatNoty); };
+$id('tlacMidiClock').onclick = e => { posielatClock = !posielatClock; e.currentTarget.classList.toggle('zap', posielatClock); };
+$id('tlacMidiSync').onclick = e => { riaditZCubase = !riaditZCubase; e.currentTarget.classList.toggle('zap', riaditZCubase); };
+
+function prijmiMidi(e) {
+  const [st, d1, d2] = e.data, typ = st & 0xF0;
+  if (riaditZCubase) {
+    if (st === 0xFA && !hraBeat) $id('tlacHraj').click();            // Cubase: Start
+    if (st === 0xFC && hraBeat) $id('tlacHraj').click();             // Cubase: Stop
+    if (st === 0xF8) {                                               // Cubase: clock → tempo
+      clockCasy.push(e.timeStamp); if (clockCasy.length > 48) clockCasy.shift();
+      if (clockCasy.length === 48) {
+        const nove = Math.round(60000 / ((clockCasy[47] - clockCasy[0]) / 47 * 24));
+        if (nove >= 60 && nove <= 180 && Math.abs(nove - bpm) >= 1) { $id('bpm').value = nove; $id('bpm').oninput({ target: $id('bpm') }); }
+      }
+    }
+  }
+  if (typ === 0x90 && d2 > 0) {
+    // MIDI klávesy: v režime Klávesy hráš tóny (kláves = skutočný tón), inak C1–D#2 hrajú pady 1–16
+    if (klavesy) { const t = d1 - pady[vybrany].koren; hraj(vybrany, 0, d2 / 127, t); zivyTon(t); }
+    else {
+      const i = d1 - 36;
+      if (i >= 0 && i < 16) { const g = banka * 16 + i; hraj(g, 0, d2 / 127); zivyKrok(g); }
+    }
+  }
+}
+
+// =============================================================
+//  11e. PROJEKT DO SÚBORU – aj so zvukmi (ako text base64)
+// =============================================================
+// Zvuk ukladáme ako 16-bitové čísla (polovičná veľkosť oproti 32-bitovým) a tie ako text base64.
+function zvukNaText(z) {
+  const i16 = new Int16Array(z.data.length);
+  for (let k = 0; k < i16.length; k++) i16[k] = Math.max(-1, Math.min(1, z.data[k])) * 32767;
+  const b = new Uint8Array(i16.buffer);
+  let s = '';
+  for (let k = 0; k < b.length; k += 0x8000) s += String.fromCharCode(...b.subarray(k, k + 0x8000));
+  return { rate: z.rate, data: btoa(s) };
+}
+function textNaZvuk(t) {
+  const s = atob(t.data), b = new Uint8Array(s.length);
+  for (let k = 0; k < s.length; k++) b[k] = s.charCodeAt(k);
+  const i16 = new Int16Array(b.buffer), f = new Float32Array(i16.length);
+  for (let k = 0; k < f.length; k++) f[k] = i16[k] / 32767;
+  return { rate: t.rate, data: f };
+}
+$id('tlacUlozProjekt').onclick = e => sPotvrdenim(e.currentTarget, async () => {
+  const subor = { typ: 'sampler-projekt', ...stavProjektu(), zvuky: pady.map(p => p.zvuk ? zvukNaText(p.zvuk) : null) };
+  stiahni(new Blob([JSON.stringify(subor)], { type: 'application/json' }), 'sampler-projekt.json');
+});
+$id('tlacOtvorProjekt').onclick = () => $id('suborProjekt').click();
+$id('suborProjekt').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try {
+    const u = JSON.parse(await f.text());
+    if (u.typ !== 'sampler-projekt') throw new Error();
+    if (!confirm('Otvoriť projekt? Aktuálny projekt sa nahradí.')) return;
+    pady.forEach((p, i) => { Object.assign(p, novyPad()); p.zvuk = u.zvuky[i] ? textNaZvuk(u.zvuky[i]) : null; ulozZvuk(i); });
+    aplikujStav(u);
+    ulozStav(); obnovVsetko(); vymazHistoriu();
+  } catch (err) { alert('Toto nie je súbor projektu Sampler.'); }
+};
+
+// =============================================================
+//  POHĽAD: Hrať (veľké pady) / Skladať (pásiky padov + kroky alebo piano roll)
+// =============================================================
+let pohlad = 0;
+try { pohlad = +localStorage.getItem('sampler-pohlad') || 0; } catch (e) {}
+const segPohlad = segment($id('pohlad'), ['Hrať', 'Skladať'], i => {
+  if (i === pohlad) return;
+  pohlad = i;
+  try { localStorage.setItem('sampler-pohlad', i); } catch (e) {}
+  nastavPohlad(true);
+});
+function nastavPohlad(animuj) {
+  document.body.classList.toggle('skladanie', pohlad === 1);
+  segPohlad.nastav(pohlad);
+  setTimeout(prisposobVelkost, 470);           // osciloskop zmenil výšku → prekresliť po animácii
+  kresliRoll();
+  if (animuj && !pomaly) {
+    padEl.forEach((el, i) => el.animate(
+      [{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }],
+      { duration: 360, delay: (Math.floor(i / 4) + i % 4) * 18, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
+    if (pohlad === 1) $id('sklTelo').animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }],
+      { duration: 380, delay: 80, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
+  }
+}
+
+// =============================================================
+//  12. KARTY
+// =============================================================
+const nazvyKariet = [...$id('karty').querySelectorAll('button')].map(b => b.dataset.karta);
+let aktivnaKarta = 0;
+const segKarty = segment($id('karty'), nazvyKariet, i => {
+  if (i === aktivnaKarta) return;
+  const smer = i > aktivnaKarta ? 1 : -1;   // obsah príde z tej strany, kam ideš
+  $id('karta-' + nazvyKariet[aktivnaKarta]).hidden = true;
+  const nova = $id('karta-' + nazvyKariet[i]);
+  nova.hidden = false;
+  if (!pomaly) nova.animate([{ opacity: 0, transform: `translateX(${smer * 14}px)` }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  aktivnaKarta = i; segKarty.nastav(i);
+  if (nazvyKariet[i] === 'pad') kresliVlnu(false);
+});
+
+// =============================================================
+//  13. OSCILOSKOP + hlavná slučka animácií
+// =============================================================
+const skop = $id('skop'), sctx = skop.getContext('2d'), mriezka = $id('mriezka');
+let sw = 0, sh = 0;
+const vzorky = new Float32Array(2048);
+function prisposobVelkost() {
+  const dpr = devicePixelRatio || 1;
+  sw = skop.clientWidth; sh = skop.clientHeight;
+  for (const c of [skop, mriezka]) { c.width = sw * dpr; c.height = sh * dpr; }
+  sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const m = mriezka.getContext('2d');
+  m.setTransform(dpr, 0, 0, dpr, 0, 0);
+  m.fillStyle = '#242b3d'; m.fillRect(0, Math.round(sh / 2 + 6), sw, 1);
+  kresliVlnu(false);
+  segBanky.nastav(banka); segVzory.nastav(upravovany); segKarty.nastav(aktivnaKarta); segPohlad.nastav(pohlad);
+  kresliRoll();
+}
+addEventListener('resize', prisposobVelkost);
+
+function slucka(t) {
+  // dosvit: "guma" destination-out zotrie 30 % starého obrazu → stopa pomaly mizne
+  sctx.globalCompositeOperation = 'destination-out';
+  sctx.fillStyle = pomaly ? '#000' : 'rgba(0,0,0,.3)';
+  sctx.fillRect(0, 0, sw, sh);
+
+  const analyzator = recRezim && analyzatorMik ? analyzatorMik : analyzatorVystup;
+  let pocet = 0, start = 0;
+  if (analyzator) {
+    analyzator.getFloatTimeDomainData(vzorky);
+    pocet = 1024;
+    // SPÚŠŤ: kreslíme od miesta, kde signál prechádza nulou smerom hore → vlna "stojí"
+    for (let k = 1; k < vzorky.length - pocet; k++) if (vzorky[k - 1] < 0 && vzorky[k] >= 0) { start = k; break; }
+  }
+  sctx.globalCompositeOperation = 'lighter';
+  const stred = sh / 2 + 6;
+  for (const [hrubka, alfa] of [[4, .12], [1.5, .9]]) {
+    sctx.strokeStyle = `rgba(230,234,242,${alfa})`;
+    sctx.lineWidth = hrubka; sctx.lineJoin = 'round';
+    sctx.beginPath();
+    for (let x = 0; x <= sw; x += 2) {
+      const v = pocet ? vzorky[start + Math.floor(x / sw * (pocet - 1))] : Math.sin(x / 18 + t / 600) * 0.012;
+      const y = stred - v * (sh - 16) * 0.45;
+      x ? sctx.lineTo(x, y) : sctx.moveTo(x, y);
+    }
+    sctx.stroke();
+  }
+
+  // bežec sekvencera + čo práve hrá (meníme DOM len pri zmene)
+  if (hraBeat) {
+    let novy = zobrazenyKrok, vz = hranyVzor, poz = hranaPozicia;
+    while (fronta.length && fronta[0].cas <= ctx.currentTime) {
+      const f = fronta.shift();
+      novy = f.krok; vz = f.vzor; if (f.pozicia >= 0) poz = f.pozicia;
+    }
+    if (novy !== zobrazenyKrok) {
+      // na každú dobu (krok 1, 5, 9, 13) tlačidlo ▶ "dýchne" – na prvú silnejšie
+      if (novy % 4 === 0 && !pomaly) $id('pulz').animate(
+        [{ opacity: novy === 0 ? .7 : .35, transform: 'scale(1)' }, { opacity: 0, transform: `scale(${novy === 0 ? 1.45 : 1.25})` }],
+        { duration: 500, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      if (zobrazenyKrok >= 0) bezecEl[zobrazenyKrok].classList.remove('teraz');
+      if (vz === upravovany) bezecEl[novy].classList.add('teraz');
+      zobrazenyKrok = novy; casZobrazeneho = ctx.currentTime;
+    }
+    if (vz !== hranyVzor || poz !== hranaPozicia) {
+      hranyVzor = vz; hranaPozicia = poz;
+      if (!songRezim && vz !== upravovany && cakajuci < 0) { upravovany = vz; segVzory.nastav(vz); vykresliKroky(); }
+      obnovBodkyVzorov(vz); vykresliRetaz(); obnovUdaje();
+    }
+    if (pady[vybrany].melodia) kresliRoll();   // plynulý bežec v piano rolli
+  }
+  requestAnimationFrame(slucka);
+}
+
+// =============================================================
+//  14. UKLADANIE
+// =============================================================
+const KLUC = 'sampler-stav';
+const META = ['meno', 'hlasitost', 'vyska', 'pan', 'zaciatok', 'koniec', 'reverz', 'stlmeny', 'solo', 'melodia', 'koren'];
+function stavProjektu() {
+  return { verzia: 3, bpm, swing, efekty, vzory, melodie, song, songRezim, stupnica, tonina,
+           pady: pady.map(p => Object.fromEntries(META.map(k => [k, p[k]]))) };
+}
+function ulozStav() {
+  try { localStorage.setItem(KLUC, JSON.stringify(stavProjektu())); } catch (e) {}
+}
+function aplikujStav(u) {
+  u = migruj(u);
+  bpm = u.bpm || 100; swing = u.swing || 0; stupnica = u.stupnica || 'dur'; tonina = u.tonina || 0;
+  if (u.efekty) efekty = { ...efekty, ...u.efekty };
+  if (u.vzory) vzory = u.vzory.map(v => Array.from({ length: POCET }, (_, p) => v[p] || Array(16).fill(0)));
+  melodie = Array.from({ length: 4 }, (_, v) => Array.from({ length: POCET }, (_, p) => u.melodie?.[v]?.[p] || []));
+  song = u.song || [];
+  songRezim = !!u.songRezim;
+  u.pady?.forEach((m, i) => Object.assign(pady[i], m));
+  pady.forEach(p => p.buffer = null);
+  if (fx) nastavEfekty(fx, ctx);
+  obnovKanaly();
+}
+function obnovVsetko() {
+  $id('bpm').value = bpm; $id('bpmText').firstChild.nodeValue = bpm; nastavPosuvnik($id('bpm'));
+  $id('stupnica').value = stupnica; $id('tonina').value = tonina;
+  $id('tlacSong').classList.toggle('zap', songRezim);
+  obnovEfektyUI();
+  vykresliMixer(); vykresliRetaz(); obnovUdaje();
+  vybrany = -1;
+  vyber(banka * 16);
+  prisposobVelkost();
+  vlnaPadov();
+}
+let db = null;
+function otvorDB() {
+  return new Promise(res => {
+    try {
+      const r = indexedDB.open('sampler', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('zvuky');
+      r.onsuccess = () => { db = r.result; res(); };
+      r.onerror = () => res();
+    } catch (e) { res(); }
+  });
+}
+function ulozZvuk(i) {
+  if (!db) return;
+  try { db.transaction('zvuky', 'readwrite').objectStore('zvuky').put(pady[i].zvuk, i); } catch (e) {}
+}
+function nacitajZvuky() {
+  return new Promise(res => {
+    if (!db) return res(false);
+    try {
+      let pocet = 0;
+      const r = db.transaction('zvuky').objectStore('zvuky').openCursor();
+      r.onsuccess = () => {
+        const k = r.result;
+        if (!k) return res(pocet > 0);
+        if (k.key < POCET) { pady[k.key].zvuk = k.value; if (k.value) pocet++; }
+        k.continue();
+      };
+      r.onerror = () => res(false);
+    } catch (e) { res(false); }
+  });
+}
+// Starú verziu (1 vzor, 16 padov, true/false) prevedieme na novú
+function migruj(u) {
+  if (u.verzia >= 2) return u;
+  const n = { bpm: u.bpm, pady: u.pady, vzory: Array.from({ length: 4 }, prazdnyVzor) };
+  if (u.vzor) u.vzor.forEach((riadok, p) => riadok.forEach((v, k) => n.vzory[0][p][k] = v ? 1 : 0));
+  return n;
+}
+
+// Ukážkový beat pri úplne prvom spustení – nech je hneď čo počúvať a upravovať
+function ukazka() {
+  const a = vzory[0];
+  [0, 6, 8].forEach(k => a[0][k] = k ? 1 : 2);          // kick
+  [4, 12].forEach(k => a[1][k] = 2);                     // snare
+  for (let k = 0; k < 16; k += 2) a[2][k] = k % 4 ? 1 : 2; // hi-hat
+  melodie[0][8] = [{ k: 0, t: 0, d: 2 }, { k: 3, t: 0, d: 1 }, { k: 6, t: 7, d: 2 }, { k: 8, t: 5, d: 3 }, { k: 12, t: 4, d: 2 }, { k: 14, t: 7, d: 2 }];
+  melodie[0][9] = [0, 4, 7].map(t => ({ k: 0, t, d: 3 })).concat([5, 9, 12].map(t => ({ k: 8, t, d: 3 })));
+  song = [0, 0];
+}
+
+async function start() {
+  let u = null;
+  try { u = JSON.parse(localStorage.getItem(KLUC)); } catch (e) {}
+  await otvorDB();
+  const maZvuky = await nacitajZvuky();
+  if (u) aplikujStav(u);
+  if (!u || !maZvuky) nacitajBicie();
+  if (!u) { ukazka(); ulozStav(); }
+  obnovVsetko();
+  nastavPohlad(false); obnovSpatUI();
+  requestAnimationFrame(slucka);
+}
+start();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
