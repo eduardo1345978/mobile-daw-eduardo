@@ -86,7 +86,7 @@
   /* ---------- PADY ---------- */
   /* Rytmus medzier: všetko je násobok 8 px (8 / 16 / 24) */
   .nad-padmi { margin: 16px 0 8px; }
-  #bankaText { font-size: 13px; color: var(--tlmeny); }
+  #bankaText { font-size: 13px; color: var(--tlmeny); white-space: nowrap; }
   #napoveda { left: 0; top: auto; bottom: 0; color: var(--text); }
   .rec-mod #napoveda { color: var(--rec); }
 
@@ -119,7 +119,10 @@
   .pad.stlaceny { transform: scale(.94); transition-duration: .06s; }
   .pad .meno { position: relative; z-index: 2; font-size: 13px; color: var(--tlmeny); line-height: 1.15; transition: color .2s; }
   .pad.vybrany .meno, .pad.koren .meno { color: var(--text); }
-  .pad .svetlo { position: absolute; inset: 0; z-index: 1; opacity: 0; pointer-events: none; background: var(--farba); }
+  /* Úder: farebný rámik + jemné zosvetlenie. Farbu NEmiešame s tmavým podkladom –
+     žltá + tmavomodrá = olivová "sliz", to bolo škaredé. */
+  .pad .svetlo { position: absolute; inset: 0; z-index: 1; opacity: 0; pointer-events: none; border-radius: inherit;
+    background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 2px var(--farba); }
   .pad .vlna { position: absolute; z-index: 1; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; pointer-events: none; background: rgba(255,255,255,.22); }
   /* prázdny slot: len tiché "+" */
   .pad.prazdny { background: transparent; box-shadow: inset 0 0 0 1px var(--linka); justify-content: center; align-items: center; }
@@ -246,7 +249,7 @@
   .obrazovka { transition: height .45s var(--hladko); }
   #pohlad { margin-left: -9px; }
   body:not(.skladanie) #sklTelo { display: none; }
-  .skladanie .obrazovka { height: 44px; }
+
   .skladanie #udajVlavo, .skladanie #napoveda:empty { display: none; }
   .skladanie #pady { gap: 6px; }
   .skladanie .pad { aspect-ratio: auto; height: 44px; padding: 0 8px 0 16px; align-items: center; border-radius: 10px; }
@@ -290,6 +293,57 @@
   .pole { display: grid; grid-template-columns: 76px 1fr; align-items: center; gap: 10px; margin-top: 12px; }
   .pole label { font-size: 13px; color: var(--tlmeny); }
 
+  /* =========================================================
+     ROZLOŽENIE APPKY: vrch (play, vzory) + obrazovka + dolná lišta
+     ========================================================= */
+  body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .vrch { position: sticky; top: 0; z-index: 30; background: var(--panel); margin: 0 -16px; padding: max(8px, env(safe-area-inset-top)) 16px 0; }
+  .vrch .lista { gap: 8px; }
+  .vrch .obrazovka { height: 44px; margin-top: 6px; }
+  .vrch #udajVpravo { top: 0; }
+  .stranka { padding-top: 12px; }
+  .stranka h2 { font-size: 18px; font-weight: 600; margin: 8px 0 4px; }
+  .stranka h2 ~ h2 { margin-top: 32px; }
+  .nastroje-pady { flex-wrap: wrap; gap: 0 16px; }
+  .nazov-padu { font-size: 14px; font-weight: 600; color: var(--text); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tempo-riadok { margin: 16px 0 4px; gap: 12px; }
+  .tempo-riadok label { font-size: 13px; color: var(--tlmeny); }
+  #str-sekvencer .hlavicka-skl { margin-top: 16px; }
+  .uvod { margin-top: 20px; padding: 14px 16px; border-radius: 14px; background: var(--plocha); }
+  .uvod-nadpis { margin: 0 0 6px; font-weight: 600; }
+  .uvod ol { margin: 0 0 10px; padding-left: 20px; font-size: 13px; color: var(--tlmeny); line-height: 1.6; }
+  .uvod b { color: var(--text); font-weight: 600; }
+  .uvod button { height: 36px; padding: 0 14px; border-radius: 10px; background: var(--text); color: var(--panel); font-weight: 600; }
+
+  #dolnaLista {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: flex; justify-content: center;
+    background: color-mix(in srgb, var(--panel) 92%, transparent); backdrop-filter: blur(12px);
+    border-top: 1px solid var(--linka); padding-bottom: env(safe-area-inset-bottom);
+  }
+  #dolnaLista button { flex: 1; max-width: 104px; height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; position: relative; }
+  #dolnaLista svg { width: 22px; height: 22px; transition: transform .3s var(--pruzina); }
+  #dolnaLista button.zap { color: var(--text); }
+  #dolnaLista button.zap svg { transform: translateY(-1px) scale(1.08); }
+  #dolnaLista button.zap::before { content: ''; position: absolute; top: 0; width: 24px; height: 2px; border-radius: 1px; background: var(--text); }
+
+  /* HÁROK (bottom sheet) */
+  #harok { position: fixed; inset: 0; z-index: 50; }
+  .harok-pozadie { position: absolute; inset: 0; background: rgba(5,8,15,.6); }
+  .harok-telo { position: absolute; left: 0; right: 0; bottom: 0; max-width: 520px; margin: 0 auto; max-height: 86vh; overflow-y: auto;
+    background: var(--panel); border-radius: 20px 20px 0 0; padding: 6px 16px calc(24px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 40px rgba(0,0,0,.4); }
+  .harok-hlava { justify-content: center; height: 14px; }
+  .harok-uchop { width: 40px; height: 4px; border-radius: 2px; background: var(--slaby); }
+  #tlacZavriHarok { position: absolute; top: 10px; right: 10px; z-index: 3; background: var(--plocha); }
+  .harok-telo #padMeno { padding-right: 48px; }
+  body.harok-otvoreny { overflow: hidden; }
+
+  /* Mačky: rozbaľovacie karty */
+  details.macka summary { list-style: none; cursor: pointer; position: relative; padding-right: 28px; }
+  details.macka summary::-webkit-details-marker { display: none; }
+  details.macka summary::after { content: ''; position: absolute; right: 4px; top: 6px; width: 8px; height: 8px; border-right: 1.8px solid var(--tlmeny); border-bottom: 1.8px solid var(--tlmeny); transform: rotate(45deg); transition: transform .3s var(--pruzina); }
+  details.macka[open] summary::after { transform: rotate(225deg); top: 10px; }
+  details.macka:not([open]) summary p { display: none; }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition-duration: 0s !important; animation: none !important; }
   }
@@ -297,57 +351,71 @@
 </head>
 <body>
 
-<header class="riadok">
-  <div class="znacka">Sampler</div>
-  <button class="prepinac" id="tlacKlavesy">Klávesy</button>
-  <button class="prepinac" id="tlacRec">Nahrávať</button>
-</header>
-
-<!-- ========== OSCILOSKOP ========== -->
-<div class="obrazovka">
+<!-- ========== VRCH: vždy viditeľný ========== -->
+<header class="vrch">
+  <div class="riadok lista">
+    <button id="tlacHraj" aria-label="Prehrať"><span id="pulz"></span>
+    <svg id="ikonaPlay" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>
+    <svg id="ikonaStop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>
+  </button>
+    <div id="vzory" aria-label="Vzor"></div>
+    <button class="ikona" id="tlacKopiruj" aria-label="Kopírovať vzor" title="Kopírovať vzor">
+    <svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 15.5V6.5A1.5 1.5 0 0 1 6.5 5h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+  </button>
+    <span class="medzera"></span>
+    <button class="ikona" id="tlacSpat" aria-label="Späť" title="Späť" disabled>
+    <svg viewBox="0 0 24 24"><path d="M9 7 4.5 11.5 9 16M5 11.5h9.5a5 5 0 0 1 0 10H12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+    <button class="ikona" id="tlacZnova" aria-label="Znova" title="Znova" disabled>
+    <svg viewBox="0 0 24 24"><path d="M15 7l4.5 4.5L15 16M19 11.5H9.5a5 5 0 0 0 0 10H12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+  </div>
+  <div class="obrazovka">
   <canvas id="mriezka"></canvas>
   <canvas id="skop"></canvas>
   <div class="udaj" id="udajVlavo">Výstup</div>
   <div class="udaj" id="udajVpravo"></div>
   <div class="udaj" id="napoveda"></div>
 </div>
+</header>
 
-<!-- ========== POHĽAD + BANKY ========== -->
-<div class="riadok nad-padmi">
-  <div class="segment" id="pohlad"><button>Hrať</button><button>Skladať</button></div>
-  <span class="medzera"></span>
-  <span id="bankaText">Banka 1</span>
+<main>
+<!-- ========== 1. PADY ========== -->
+<section class="stranka" id="str-pady">
+  <div class="riadok nastroje-pady">
+    <button class="prepinac" id="tlacKlavesy">Klávesy</button>
+    <button class="prepinac" id="tlacRec">Nahrávať</button>
+    <button class="prepinac" id="tlacOpakuj" title="Drž pad počas hrania a opakuje sa v rytme">Opakovať</button>
+    <button class="prepinac" id="tlacZivy">Zapisovať</button>
+  </div>
+  <div id="padyDomov">
+    <div id="padyBlok">
+      <div class="riadok nad-padmi">
+        <span class="nazov-padu" id="vybranyText"></span>
+        <span class="medzera"></span>
+        <span id="bankaText">Banka 1</span>
   <div id="banky" role="tablist" aria-label="Banka zvukov"></div>
-</div>
-<div id="pady"></div>
+      </div>
+      <div id="pady"></div>
+    </div>
+  </div>
+  <div class="uvod" id="uvod">
+    <p class="uvod-nadpis">Ako začať</p>
+    <ol>
+      <li><b>Ťukaj na pady</b> – hráš. Podrž pad – upravíš jeho zvuk.</li>
+      <li><b>Sekvencer</b> dole – zapni kroky a daj ▶, beat sa točí dokola.</li>
+      <li><b>Mačky</b> – Muse-Cat ti jedným ťuknutím napíše celú pesničku.</li>
+    </ol>
+    <button id="tlacUvodOk">Rozumiem</button>
+  </div>
+</section>
 
-<!-- ========== TRANSPORT ========== -->
-<div class="riadok transport">
-  <button id="tlacHraj" aria-label="Prehrať"><span id="pulz"></span>
-    <svg id="ikonaPlay" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>
-    <svg id="ikonaStop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>
-  </button>
-  <input type="range" id="bpm" min="60" max="180" value="100" aria-label="Tempo">
-  <span id="bpmText">100<small>BPM</small></span>
-</div>
-<div class="riadok nastroje">
-  <div id="vzory" aria-label="Vzor"></div>
-  <button class="ikona" id="tlacKopiruj" aria-label="Kopírovať vzor" title="Kopírovať vzor">
-    <svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 15.5V6.5A1.5 1.5 0 0 1 6.5 5h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-  </button>
-  <span class="medzera"></span>
-  <button class="ikona" id="tlacSpat" aria-label="Späť" title="Späť" disabled>
-    <svg viewBox="0 0 24 24"><path d="M9 7 4.5 11.5 9 16M5 11.5h9.5a5 5 0 0 1 0 10H12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-  </button>
-  <button class="ikona" id="tlacZnova" aria-label="Znova" title="Znova" disabled>
-    <svg viewBox="0 0 24 24"><path d="M15 7l4.5 4.5L15 16M19 11.5H9.5a5 5 0 0 0 0 10H12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-  </button>
-</div>
-
-<!-- ========== SKLADANIE: kroky alebo piano roll ========== -->
-<div id="sklTelo">
+<!-- ========== 2. SEKVENCER ========== -->
+<section class="stranka" id="str-sekvencer" hidden>
+  <div id="padySkladanie"></div>
   <div class="riadok hlavicka-skl">
     <span id="sklPad"></span>
+    <button class="ikona" id="tlacUpravZvuk" aria-label="Upraviť zvuk" title="Upraviť zvuk"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="16" cy="7" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="10" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
     <button class="prepinac" id="tlacMelodia">Melódia</button>
     <span class="medzera"></span>
     <select id="tonina" aria-label="Tónina"></select>
@@ -366,73 +434,76 @@
       <button class="ikona" id="tlacOktavaHore" aria-label="Oktáva vyššie">+</button>
     </div>
   </div>
-</div>
-<div class="riadok pod-krokmi">
-  <button class="prepinac" id="tlacMetronom">Metronóm</button>
-  <button class="prepinac" id="tlacZivy">Zapisovať</button>
-  <button class="prepinac" id="tlacOpakuj" title="Drž pad počas hrania a opakuje sa v rytme">Opakovať</button>
-  <span class="medzera"></span>
-  <button class="prepinac" id="tlacSong">Song</button>
-</div>
-
-<!-- ========== KARTY ========== -->
-<div class="segment" id="karty">
-  <button data-karta="pad" class="zap">Pad</button>
-  <button data-karta="mixer">Mixér</button>
-  <button data-karta="song">Song</button>
-  <button data-karta="efekty">Efekty</button>
-  <button data-karta="macky">Mačky</button>
-  <button data-karta="projekt">Projekt</button>
-</div>
-
-<section class="karta" id="karta-pad">
-  <input type="text" id="padMeno" maxlength="14" aria-label="Názov padu">
-  <div class="vlnovka" id="vlnovka" aria-label="Orez zvuku – ťahaj úchytky"><canvas id="vlna"></canvas><div id="kurzor"></div></div>
-  <p class="vysvetlivka" id="orezText">Ťahaj biele úchytky na vlnovke a orežeš začiatok a koniec.</p>
-  <div class="posuvnik"><label for="padHlasitost">Hlasitosť</label><input type="range" id="padHlasitost" min="0" max="150"><output id="padHlasitostText"></output></div>
-  <div class="posuvnik"><label for="padVyska">Výška</label><input type="range" id="padVyska" min="-24" max="24"><output id="padVyskaText"></output></div>
-  <div class="posuvnik"><label for="padPan">Panoráma</label><input type="range" id="padPan" min="-100" max="100"><output id="padPanText"></output></div>
-  <p class="nadpis mensi">Tvar zvuku</p>
-  <div class="posuvnik"><label for="padNabeh">Nábeh</label><input type="range" id="padNabeh" min="0" max="500" step="5"><output id="padNabehText"></output></div>
-  <div class="posuvnik"><label for="padDlzka">Dĺžka</label><input type="range" id="padDlzka" min="5" max="100"><output id="padDlzkaText"></output></div>
-  <div class="posuvnik"><label for="padFilter">Filter</label><input type="range" id="padFilter" min="0" max="100"><output id="padFilterText"></output></div>
-  <p class="nadpis mensi">Do efektov</p>
-  <div class="posuvnik"><label for="padOzvena">Ozvena</label><input type="range" id="padOzvena" min="0" max="100"><output id="padOzvenaText"></output></div>
-  <div class="posuvnik"><label for="padDozvuk">Dozvuk</label><input type="range" id="padDozvuk" min="0" max="100"><output id="padDozvukText"></output></div>
-  <div class="pole"><label for="padSkupina">Umlčanie</label><select id="padSkupina">
-    <option value="0">Žiadne</option><option value="1">Skupina 1 (napr. hi-haty)</option><option value="2">Skupina 2</option><option value="3">Skupina 3</option><option value="4">Skupina 4</option>
-  </select></div>
-  <div class="riadok"><button id="tlacReverz" class="prepinac">Prehrávať odzadu</button></div>
-  <p class="nadpis mensi">Úpravy zvuku</p>
-  <div class="akcie">
-    <button id="tlacOrezNatrvalo">Orezať natrvalo</button>
-    <button id="tlacNormalizuj">Zosilniť na maximum</button>
-    <button id="tlacKopirujPad">Kopírovať do voľného slotu</button>
+  <div class="riadok tempo-riadok">
+    <label for="bpm">Tempo</label>
+    <input type="range" id="bpm" min="60" max="180" value="100" aria-label="Tempo">
+    <span id="bpmText">100<small>BPM</small></span>
   </div>
-  <p class="nadpis mensi">Kroky a zvuk</p>
-  <div class="akcie">
-    <button id="tlacNahoda">Náhodné kroky</button>
-    <button id="tlacVymazKroky">Vymazať kroky</button>
-    <button id="tlacSubor">Načítať zo súboru</button>
-    <button id="tlacVymazZvuk" class="nebezpecne">Vymazať zvuk</button>
+  <div class="riadok">
+    <button class="prepinac" id="tlacMetronom">Metronóm</button>
+    <button class="prepinac" id="tlacSong">Hrať celý song</button>
   </div>
-  <input type="file" id="subor" accept="audio/*" hidden>
 </section>
 
-<section class="karta" id="karta-mixer" hidden>
+<!-- ========== 3. MAČKY ========== -->
+<section class="stranka" id="str-macky" hidden>
+  <h2>Mačky</h2>
+
+  <p class="vysvetlivka">Mačky z tvojej Cat Suite. Píšu do vzoru, ktorý máš vybraný (A–D). Všetko sa dá vrátiť tlačidlom Späť.</p>
+
+  <details class="macka" style="--m:#ffc94a" open><summary><h3>Muse-Cat</h3><p>Napíše celú pesničku: akordy, bicie, basu aj melódiu do vzorov A–D a poskladá song.</p></summary>
+    <div class="pole"><label for="museZaner">Žáner</label><select id="museZaner"></select></div>
+    <div class="pole"><label for="museNalada">Nálada</label><select id="museNalada"></select></div>
+    <div class="akcie"><button class="hlavna-akcia" id="tlacMuse">Napíš pesničku</button></div>
+  </details>
+  <details class="macka" style="--m:#ff5a5f"><summary><h3>Drum-Cat</h3><p>Bicie v 13 štýloch, s tichými "duchmi" a fillmi ako od bubeníka.</p></summary>
+    <div class="pole"><label for="drumStyl">Štýl</label><select id="drumStyl"></select></div>
+    <div class="posuvnik"><label for="drumHustota">Hustota</label><input type="range" id="drumHustota" min="0" max="100" value="50"><output id="drumHustotaText">50 %</output></div>
+    <div class="akcie"><button class="prepinac" id="tlacDrumFill">Fill na konci</button><button class="hlavna-akcia" id="tlacDrum">Vygenerovať bicie</button></div>
+  </details>
+  <details class="macka" style="--m:#a47bff"><summary><h3>Chord-Cat</h3><p>Akordové postupy z Markovovho reťazca: každý akord si vyberá ďalší podľa žánru a nálady.</p></summary>
+    <div class="pole"><label for="chordZaner">Žáner</label><select id="chordZaner"></select></div>
+    <div class="pole"><label for="chordNalada">Nálada</label><select id="chordNalada"></select></div>
+    <div class="pole"><label for="chordTyp">Akordy</label><select id="chordTyp"><option value="3">Trojzvuky</option><option value="4">Septakordy</option></select></div>
+    <div class="pole"><label for="chordRozlozenie">Rozloženie</label><select id="chordRozlozenie"><option value="vzory">1 akord na vzor (A–D)</option><option value="jeden">4 akordy v jednom vzore</option></select></div>
+    <div class="pole"><label for="chordPad">Zvuk</label><select id="chordPad" class="vyber-padu" data-pref="Pad,Pluck,Lead"></select></div>
+    <div class="akcie"><button class="hlavna-akcia" id="tlacChord">Vygenerovať akordy</button></div>
+    <p class="akordy-text" id="chordText"></p>
+  </details>
+  <details class="macka" style="--m:#4ab4ff"><summary><h3>Bass-Cat</h3><p>Basová linka, ktorá ide podľa akordov od Chord-Cat.</p></summary>
+    <div class="pole"><label for="bassStyl">Štýl</label><select id="bassStyl"></select></div>
+    <div class="pole"><label for="bassPad">Zvuk</label><select id="bassPad" class="vyber-padu" data-pref="Bass,Sub 808"></select></div>
+    <div class="akcie"><button class="hlavna-akcia" id="tlacBass">Vygenerovať basu</button></div>
+  </details>
+  <details class="macka" style="--m:#5ef0a0"><summary><h3>Orbit-Cat</h3><p>Arpeggiátor: tóny akordu obiehajú ako planéty, každý iným tempom.</p></summary>
+    <div class="pole"><label for="orbitRezim">Pohyb</label><select id="orbitRezim">
+      <option value="orbity">Orbity</option><option value="hore">Hore</option><option value="dole">Dole</option><option value="horedole">Hore a dole</option><option value="nahoda">Náhodne</option></select></div>
+    <div class="pole"><label for="orbitRychlost">Rýchlosť</label><select id="orbitRychlost"><option value="1">Šestnástiny</option><option value="2">Osminy</option></select></div>
+    <div class="pole"><label for="orbitPad">Zvuk</label><select id="orbitPad" class="vyber-padu" data-pref="Pluck,Zvon,Lead"></select></div>
+    <div class="akcie"><button class="hlavna-akcia" id="tlacOrbit">Vygenerovať arpeggio</button></div>
+  </details>
+  <details class="macka" style="--m:#4ae6d9"><summary><h3>Gate-Cat</h3><p>Seká celý zvuk do rytmu, ktorý si nakreslíš (trance gate).</p></summary>
+    <div class="riadok"><button class="prepinac" id="tlacGate">Zapnuté</button><span class="medzera"></span>
+      <button class="tichy-chip" data-gate="trance">Trance</button><button class="tichy-chip" data-gate="polovica">Polovica</button><button class="tichy-chip" data-gate="nahoda">Náhoda</button></div>
+    <div id="gateKroky"></div>
+    <div class="posuvnik"><label for="gateHlbka">Hĺbka</label><input type="range" id="gateHlbka" min="0" max="100"><output id="gateHlbkaText"></output></div>
+  </details>
+  <details class="macka" style="--m:#ff7bc4"><summary><h3>Chop-Cat</h3><p>Živé glitche v tempe. Drž tlačidlo počas hrania a pusti.</p></summary>
+    <div id="chopPady"></div>
+  </details>
+
+</section>
+
+<!-- ========== 4. MIX ========== -->
+<section class="stranka" id="str-mix" hidden>
+  <h2>Mixér</h2>
+
   <p class="vysvetlivka">Stopy aktuálnej banky. M stlmí stopu, S nechá hrať len stopy so S.</p>
   <div class="posuvnik hlavny"><label for="efMaster">Celkovo</label><input type="range" id="efMaster" min="0" max="150"><output id="efMasterText"></output></div>
   <div id="kanaly"></div>
-</section>
 
-<section class="karta" id="karta-song" hidden>
-  <p class="vysvetlivka">Poskladaj vzory za sebou do skladby. Zapni Song pri tlačidle prehrávania a hrá sa celá reťaz. Ťuknutím na článok ho odstrániš.</p>
-  <div id="retaz"></div>
-  <div class="pridaj" id="pridaj"></div>
-  <div class="akcie"><button id="tlacVymazSong" class="nebezpecne">Vymazať song</button></div>
-</section>
+  <h2>Efekty</h2>
 
-<section class="karta" id="karta-efekty" hidden>
   <p class="vysvetlivka">Efekty platia pre celý výstup a dostanú sa aj do exportu.</p>
   <div class="posuvnik"><label for="efDrive">Skreslenie</label><input type="range" id="efDrive" min="0" max="100"><output id="efDriveText"></output></div>
   <div class="posuvnik"><label for="efFilter">Filter</label><input type="range" id="efFilter" min="0" max="100"><output id="efFilterText"></output></div>
@@ -446,67 +517,19 @@
     <button class="prepinac" id="tlacPingPong">Ping-pong</button>
     <button class="prepinac" id="tlacZmraz" title="Drž – ozvena sa zamrazí a točí dokola">Zamraziť (drž)</button>
   </div>
+
 </section>
 
-<section class="karta" id="karta-macky" hidden>
-  <p class="vysvetlivka">Mačky z tvojej Cat Suite. Píšu do vzoru, ktorý máš vybraný (A–D). Všetko sa dá vrátiť tlačidlom Späť.</p>
+<!-- ========== 5. VIAC ========== -->
+<section class="stranka" id="str-viac" hidden>
+  <h2>Song</h2>
 
-  <div class="macka" style="--m:#ffc94a">
-    <h3>Muse-Cat</h3><p>Napíše celú pesničku: akordy, bicie, basu aj melódiu do vzorov A–D a poskladá song.</p>
-    <div class="pole"><label for="museZaner">Žáner</label><select id="museZaner"></select></div>
-    <div class="pole"><label for="museNalada">Nálada</label><select id="museNalada"></select></div>
-    <div class="akcie"><button class="hlavna-akcia" id="tlacMuse">Napíš pesničku</button></div>
-  </div>
+  <p class="vysvetlivka">Poskladaj vzory za sebou do skladby. Zapni Song pri tlačidle prehrávania a hrá sa celá reťaz. Ťuknutím na článok ho odstrániš.</p>
+  <div id="retaz"></div>
+  <div class="pridaj" id="pridaj"></div>
+  <div class="akcie"><button id="tlacVymazSong" class="nebezpecne">Vymazať song</button></div>
 
-  <div class="macka" style="--m:#ff5a5f">
-    <h3>Drum-Cat</h3><p>Bicie v 13 štýloch, s tichými "duchmi" a fillmi ako od bubeníka.</p>
-    <div class="pole"><label for="drumStyl">Štýl</label><select id="drumStyl"></select></div>
-    <div class="posuvnik"><label for="drumHustota">Hustota</label><input type="range" id="drumHustota" min="0" max="100" value="50"><output id="drumHustotaText">50 %</output></div>
-    <div class="akcie"><button class="prepinac" id="tlacDrumFill">Fill na konci</button><button class="hlavna-akcia" id="tlacDrum">Vygenerovať bicie</button></div>
-  </div>
 
-  <div class="macka" style="--m:#a47bff">
-    <h3>Chord-Cat</h3><p>Akordové postupy z Markovovho reťazca: každý akord si vyberá ďalší podľa žánru a nálady.</p>
-    <div class="pole"><label for="chordZaner">Žáner</label><select id="chordZaner"></select></div>
-    <div class="pole"><label for="chordNalada">Nálada</label><select id="chordNalada"></select></div>
-    <div class="pole"><label for="chordTyp">Akordy</label><select id="chordTyp"><option value="3">Trojzvuky</option><option value="4">Septakordy</option></select></div>
-    <div class="pole"><label for="chordRozlozenie">Rozloženie</label><select id="chordRozlozenie"><option value="vzory">1 akord na vzor (A–D)</option><option value="jeden">4 akordy v jednom vzore</option></select></div>
-    <div class="pole"><label for="chordPad">Zvuk</label><select id="chordPad" class="vyber-padu" data-pref="Pad,Pluck,Lead"></select></div>
-    <div class="akcie"><button class="hlavna-akcia" id="tlacChord">Vygenerovať akordy</button></div>
-    <p class="akordy-text" id="chordText"></p>
-  </div>
-
-  <div class="macka" style="--m:#4ab4ff">
-    <h3>Bass-Cat</h3><p>Basová linka, ktorá ide podľa akordov od Chord-Cat.</p>
-    <div class="pole"><label for="bassStyl">Štýl</label><select id="bassStyl"></select></div>
-    <div class="pole"><label for="bassPad">Zvuk</label><select id="bassPad" class="vyber-padu" data-pref="Bass,Sub 808"></select></div>
-    <div class="akcie"><button class="hlavna-akcia" id="tlacBass">Vygenerovať basu</button></div>
-  </div>
-
-  <div class="macka" style="--m:#5ef0a0">
-    <h3>Orbit-Cat</h3><p>Arpeggiátor: tóny akordu obiehajú ako planéty, každý iným tempom.</p>
-    <div class="pole"><label for="orbitRezim">Pohyb</label><select id="orbitRezim">
-      <option value="orbity">Orbity</option><option value="hore">Hore</option><option value="dole">Dole</option><option value="horedole">Hore a dole</option><option value="nahoda">Náhodne</option></select></div>
-    <div class="pole"><label for="orbitRychlost">Rýchlosť</label><select id="orbitRychlost"><option value="1">Šestnástiny</option><option value="2">Osminy</option></select></div>
-    <div class="pole"><label for="orbitPad">Zvuk</label><select id="orbitPad" class="vyber-padu" data-pref="Pluck,Zvon,Lead"></select></div>
-    <div class="akcie"><button class="hlavna-akcia" id="tlacOrbit">Vygenerovať arpeggio</button></div>
-  </div>
-
-  <div class="macka" style="--m:#4ae6d9">
-    <h3>Gate-Cat</h3><p>Seká celý zvuk do rytmu, ktorý si nakreslíš (trance gate).</p>
-    <div class="riadok"><button class="prepinac" id="tlacGate">Zapnuté</button><span class="medzera"></span>
-      <button class="tichy-chip" data-gate="trance">Trance</button><button class="tichy-chip" data-gate="polovica">Polovica</button><button class="tichy-chip" data-gate="nahoda">Náhoda</button></div>
-    <div id="gateKroky"></div>
-    <div class="posuvnik"><label for="gateHlbka">Hĺbka</label><input type="range" id="gateHlbka" min="0" max="100"><output id="gateHlbkaText"></output></div>
-  </div>
-
-  <div class="macka" style="--m:#ff7bc4">
-    <h3>Chop-Cat</h3><p>Živé glitche v tempe. Drž tlačidlo počas hrania a pusti.</p>
-    <div id="chopPady"></div>
-  </div>
-</section>
-
-<section class="karta" id="karta-projekt" hidden>
   <p class="nadpis">Do Cubase</p>
   <details class="pomoc"><summary>Ako na to?</summary><p>MIDI súbor pretiahni do Cubase: bicie sú na štandardných GM notách (Kick C1, Snare D1, Hi-hat F#1), takže hrajú v Groove Agente hneď. Melódie majú vlastné stopy. Stopy (WAV) sú suché, bez efektov, všetky začínajú v 1. takte – v Cubase ich len položíš pod seba a mixuješ.</p></details>
   <div class="akcie">
@@ -551,7 +574,61 @@
     <button id="tlacReset">Obnoviť základné zvuky</button>
   </div>
   <input type="file" id="suborProjekt" accept=".json,application/json" hidden>
+
 </section>
+</main>
+
+<!-- ========== DOLNÁ LIŠTA ========== -->
+<nav id="dolnaLista">
+  <button data-str="pady" class="zap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.8"/></svg><span>Pady</span></button>
+  <button data-str="sekvencer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="5" width="3" height="14" rx="1.2"/><rect x="10.5" y="9" width="3" height="10" rx="1.2"/><rect x="17" y="7" width="3" height="12" rx="1.2"/></svg><span>Sekvencer</span></button>
+  <button data-str="macky"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19V8l3.5 3h7L19 8v11z" stroke-linejoin="round"/><circle cx="9.5" cy="14" r=".6"/><circle cx="14.5" cy="14" r=".6"/></svg><span>Mačky</span></button>
+  <button data-str="mix"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 4v16M12 4v16M18 4v16" stroke-linecap="round"/><rect x="4" y="13" width="4" height="3" rx="1"/><rect x="10" y="7" width="4" height="3" rx="1"/><rect x="16" y="11" width="4" height="3" rx="1"/></svg><span>Mix</span></button>
+  <button data-str="viac"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></svg><span>Viac</span></button>
+</nav>
+
+<!-- ========== HÁROK: úprava zvuku padu (vysunie sa zdola) ========== -->
+<div id="harok" hidden>
+  <div class="harok-pozadie" id="harokPozadie"></div>
+  <div class="harok-telo" role="dialog" aria-label="Úprava zvuku">
+    <div class="riadok harok-hlava"><span class="harok-uchop"></span></div>
+    <button class="ikona" id="tlacZavriHarok" aria-label="Zavrieť">✕</button>
+
+  <input type="text" id="padMeno" maxlength="14" aria-label="Názov padu">
+  <div class="vlnovka" id="vlnovka" aria-label="Orez zvuku – ťahaj úchytky"><canvas id="vlna"></canvas><div id="kurzor"></div></div>
+  <p class="vysvetlivka" id="orezText">Ťahaj biele úchytky na vlnovke a orežeš začiatok a koniec.</p>
+  <div class="posuvnik"><label for="padHlasitost">Hlasitosť</label><input type="range" id="padHlasitost" min="0" max="150"><output id="padHlasitostText"></output></div>
+  <div class="posuvnik"><label for="padVyska">Výška</label><input type="range" id="padVyska" min="-24" max="24"><output id="padVyskaText"></output></div>
+  <div class="posuvnik"><label for="padPan">Panoráma</label><input type="range" id="padPan" min="-100" max="100"><output id="padPanText"></output></div>
+  <p class="nadpis mensi">Tvar zvuku</p>
+  <div class="posuvnik"><label for="padNabeh">Nábeh</label><input type="range" id="padNabeh" min="0" max="500" step="5"><output id="padNabehText"></output></div>
+  <div class="posuvnik"><label for="padDlzka">Dĺžka</label><input type="range" id="padDlzka" min="5" max="100"><output id="padDlzkaText"></output></div>
+  <div class="posuvnik"><label for="padFilter">Filter</label><input type="range" id="padFilter" min="0" max="100"><output id="padFilterText"></output></div>
+  <p class="nadpis mensi">Do efektov</p>
+  <div class="posuvnik"><label for="padOzvena">Ozvena</label><input type="range" id="padOzvena" min="0" max="100"><output id="padOzvenaText"></output></div>
+  <div class="posuvnik"><label for="padDozvuk">Dozvuk</label><input type="range" id="padDozvuk" min="0" max="100"><output id="padDozvukText"></output></div>
+  <div class="pole"><label for="padSkupina">Umlčanie</label><select id="padSkupina">
+    <option value="0">Žiadne</option><option value="1">Skupina 1 (napr. hi-haty)</option><option value="2">Skupina 2</option><option value="3">Skupina 3</option><option value="4">Skupina 4</option>
+  </select></div>
+  <div class="riadok"><button id="tlacReverz" class="prepinac">Prehrávať odzadu</button></div>
+  <p class="nadpis mensi">Úpravy zvuku</p>
+  <div class="akcie">
+    <button id="tlacOrezNatrvalo">Orezať natrvalo</button>
+    <button id="tlacNormalizuj">Zosilniť na maximum</button>
+    <button id="tlacKopirujPad">Kopírovať do voľného slotu</button>
+  </div>
+  <p class="nadpis mensi">Kroky a zvuk</p>
+  <div class="akcie">
+    <button id="tlacNahoda">Náhodné kroky</button>
+    <button id="tlacVymazKroky">Vymazať kroky</button>
+    <button id="tlacSubor">Načítať zo súboru</button>
+    <button id="tlacVymazZvuk" class="nebezpecne">Vymazať zvuk</button>
+  </div>
+  <input type="file" id="subor" accept="audio/*" hidden>
+
+  </div>
+</div>
+
 
 <script>
 const $id = id => document.getElementById(id);
@@ -1002,12 +1079,15 @@ for (let i = 0; i < 16; i++) {
     vlnka(el, e);
     navigator.vibrate?.(8);                    // jemné ťuknutie (haptika)
     const g = banka * 16 + i;
+    // PODRŽANIE (0,5 s) otvorí úpravu zvuku – len keď nič nehrá a nenahrávaš
+    clearTimeout(el.podrzanie);
+    if (!recRezim && !klavesy && !hraBeat) el.podrzanie = setTimeout(() => { vyber(g); otvorHarok(); }, 550);
     if (!recRezim && !klavesy) { drzane.add(g); if (opakovat && zivyZaznam && hraBeat) zaznamenaj(); }
     if (recRezim) zacniNahravat(g);
     else if (klavesy) { hraj(vybrany, 0, 1, tonPadu(i), i); zivyTon(tonPadu(i)); }
     else { hraj(g); vyber(g); zivyKrok(g); }
   };
-  const pusti = () => { drzane.delete(banka * 16 + i); el.classList.remove('stlaceny'); if (nahravamPad >= 0 && nahravamPad % 16 === i) skonciNahravat(); };
+  const pusti = () => { clearTimeout(el.podrzanie); drzane.delete(banka * 16 + i); el.classList.remove('stlaceny'); if (nahravamPad >= 0 && nahravamPad % 16 === i) skonciNahravat(); };
   el.onpointerup = pusti; el.onpointercancel = pusti;
   $id('pady').appendChild(el);
   padEl.push(el);
@@ -1140,6 +1220,7 @@ function vyber(g) {
   $id('tlacNahoda').textContent = p.melodia ? 'Náhodná melódia' : 'Náhodné kroky';
   $id('tlacVymazKroky').textContent = p.melodia ? 'Vymazať tóny padu' : 'Vymazať kroky padu';
   $id('sklPad').textContent = p.zvuk ? p.meno : `Slot ${g + 1}`;
+  $id('vybranyText').textContent = p.zvuk ? p.meno : `Slot ${g + 1} je prázdny`;
   $id('tonina').style.display = $id('stupnica').style.display = p.melodia ? '' : 'none';
   // melodický pad dostane piano roll namiesto riadku krokov
   $id('kroky').style.display = p.melodia ? 'none' : '';
@@ -2651,46 +2732,62 @@ $id('tlacZmraz').onpointerdown = e => { e.preventDefault(); zvuk(); efekty.zmraz
 $id('tlacZmraz').onpointerup = $id('tlacZmraz').onpointercancel = e => { efekty.zmraz = false; e.currentTarget.classList.remove('zap'); nastavEfekty(fx, ctx); };
 
 // =============================================================
-//  POHĽAD: Hrať (veľké pady) / Skladať (pásiky padov + kroky alebo piano roll)
+//  NAVIGÁCIA: dolná lišta s 5 obrazovkami (ako v bežnej mobilnej appke)
 // =============================================================
-let pohlad = 0;
-try { pohlad = +localStorage.getItem('sampler-pohlad') || 0; } catch (e) {}
-const segPohlad = segment($id('pohlad'), ['Hrať', 'Skladať'], i => {
-  if (i === pohlad) return;
-  pohlad = i;
-  try { localStorage.setItem('sampler-pohlad', i); } catch (e) {}
-  nastavPohlad(true);
-});
-function nastavPohlad(animuj) {
-  document.body.classList.toggle('skladanie', pohlad === 1);
-  segPohlad.nastav(pohlad);
-  setTimeout(prisposobVelkost, 470);           // osciloskop zmenil výšku → prekresliť po animácii
+// Každá obrazovka sa zmestí na displej – žiadne nekonečné scrollovanie.
+// Pady sú v DOM len raz: pri prechode do Sekvencera ich presunieme (appendChild presúva prvok).
+const STRANKY = ['pady', 'sekvencer', 'macky', 'mix', 'viac'];
+let stranka = 'pady';
+function prejdiNa(nova, animuj = true) {
+  if (!STRANKY.includes(nova)) nova = 'pady';
+  const smer = STRANKY.indexOf(nova) >= STRANKY.indexOf(stranka) ? 1 : -1;   // obsah príde z tej strany, kam ideš
+  stranka = nova;
+  try { localStorage.setItem('sampler-stranka', nova); } catch (e) {}
+  STRANKY.forEach(k => $id('str-' + k).hidden = k !== nova);
+  document.querySelectorAll('#dolnaLista button').forEach(b => b.classList.toggle('zap', b.dataset.str === nova));
+  const skladanie = nova === 'sekvencer';
+  document.body.classList.toggle('skladanie', skladanie);
+  (skladanie ? $id('padySkladanie') : $id('padyDomov')).appendChild($id('padyBlok'));
+  window.scrollTo(0, 0);
+  if (nova === 'macky') { naplnVyberyPadov(); vykresliGate(); }
+  if (nova === 'mix') vykresliMixer();
   kresliRoll();
-  if (animuj && !pomaly) {
-    padEl.forEach((el, i) => el.animate(
-      [{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }],
-      { duration: 360, delay: (Math.floor(i / 4) + i % 4) * 18, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
-    if (pohlad === 1) $id('sklTelo').animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }],
-      { duration: 380, delay: 80, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
+  if (animuj && !pomaly) $id('str-' + nova).animate(
+    [{ opacity: 0, transform: `translateX(${smer * 16}px)` }, { opacity: 1, transform: 'none' }],
+    { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' });
+}
+document.querySelectorAll('#dolnaLista button').forEach(b => b.onclick = () => { if (b.dataset.str !== stranka) prejdiNa(b.dataset.str); });
+
+// HÁROK s nastaveniami zvuku: vysunie sa zdola, len keď ho chceš
+function otvorHarok() {
+  if (!pady[vybrany].zvuk && !confirm('Tento slot je prázdny. Chceš doň načítať zvuk zo súboru?')) return;
+  if (!pady[vybrany].zvuk) { $id('subor').click(); return; }
+  $id('harok').hidden = false;
+  document.body.classList.add('harok-otvoreny');
+  kresliVlnu(true);
+  if (!pomaly) {
+    $id('harok').querySelector('.harok-telo').animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    $id('harokPozadie').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250 });
   }
 }
+function zavriHarok() {
+  const telo = $id('harok').querySelector('.harok-telo');
+  const hotovo = () => { $id('harok').hidden = true; document.body.classList.remove('harok-otvoreny'); };
+  if (pomaly) return hotovo();
+  telo.animate([{ transform: 'none' }, { transform: 'translateY(100%)' }], { duration: 260, easing: 'cubic-bezier(.4,0,1,1)' }).onfinish = hotovo;
+}
+$id('tlacZavriHarok').onclick = zavriHarok;
+$id('harokPozadie').onclick = zavriHarok;
+$id('tlacUpravZvuk').onclick = otvorHarok;
 
-// =============================================================
-//  12. KARTY
-// =============================================================
-const nazvyKariet = [...$id('karty').querySelectorAll('button')].map(b => b.dataset.karta);
-let aktivnaKarta = 0;
-const segKarty = segment($id('karty'), nazvyKariet, i => {
-  if (i === aktivnaKarta) return;
-  const smer = i > aktivnaKarta ? 1 : -1;   // obsah príde z tej strany, kam ideš
-  $id('karta-' + nazvyKariet[aktivnaKarta]).hidden = true;
-  const nova = $id('karta-' + nazvyKariet[i]);
-  nova.hidden = false;
-  if (!pomaly) nova.animate([{ opacity: 0, transform: `translateX(${smer * 14}px)` }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' });
-  aktivnaKarta = i; segKarty.nastav(i);
-  if (nazvyKariet[i] === 'pad') kresliVlnu(false);
-  if (nazvyKariet[i] === 'macky') { naplnVyberyPadov(); vykresliGate(); }
-});
+// Mačky: otvorená je vždy len jedna, nech sa to nezahltí
+document.querySelectorAll('details.macka').forEach(d => d.addEventListener('toggle', () => {
+  if (d.open) document.querySelectorAll('details.macka').forEach(x => { if (x !== d) x.open = false; });
+}));
+
+// Úvod pre nového používateľa
+try { if (localStorage.getItem('sampler-uvod')) $id('uvod').hidden = true; } catch (e) {}
+$id('tlacUvodOk').onclick = () => { $id('uvod').hidden = true; try { localStorage.setItem('sampler-uvod', '1'); } catch (e) {} };
 
 // =============================================================
 //  13. OSCILOSKOP + hlavná slučka animácií
@@ -2707,7 +2804,7 @@ function prisposobVelkost() {
   m.setTransform(dpr, 0, 0, dpr, 0, 0);
   m.fillStyle = '#242b3d'; m.fillRect(0, Math.round(sh / 2 + 6), sw, 1);
   kresliVlnu(false);
-  segBanky.nastav(banka); segVzory.nastav(upravovany); segKarty.nastav(aktivnaKarta); segPohlad.nastav(pohlad);
+  segBanky.nastav(banka); segVzory.nastav(upravovany);
   kresliRoll();
 }
 addEventListener('resize', prisposobVelkost);
@@ -2866,7 +2963,9 @@ async function start() {
   if (!u) { ukazka(); ulozStav(); }
   else if (!u.noveZvuky1) { doplnNoveZvuky(); }
   obnovVsetko();
-  nastavPohlad(false); obnovSpatUI();
+  let ulozenaStranka = 'pady';
+  try { ulozenaStranka = localStorage.getItem('sampler-stranka') || 'pady'; } catch (e) {}
+  prejdiNa(ulozenaStranka, false); obnovSpatUI();
   requestAnimationFrame(slucka);
 }
 start();
