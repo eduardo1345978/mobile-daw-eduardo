@@ -256,6 +256,16 @@
   .skladanie .pad.prazdny .meno { font-size: 16px; }
   .skladanie .transport { margin-top: 16px; }
 
+  .nadpis.mensi { font-size: 13px; color: var(--tlmeny); font-weight: 500; margin: 18px 0 2px; }
+  .posuvnik.hlavny { margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--linka); }
+  .posuvnik.hlavny label { color: var(--text); }
+  .nastroje-skl { margin-top: 8px; gap: 4px; }
+  .nastroje-skl .oktava { gap: 2px; }
+  .nastroje-skl .ikona { font-size: 18px; }
+  #oktavaText { font-size: 13px; color: var(--tlmeny); min-width: 66px; text-align: center; font-variant-numeric: tabular-nums; }
+  .pod-krokmi { flex-wrap: wrap; gap: 0 16px; }
+  body:not(.melodicky) .len-melodia { display: none !important; }
+
   /* Piano roll */
   #rollObal { margin: 16px 0 4px; }
   #roll { display: block; width: 100%; touch-action: none; border-radius: 8px; }
@@ -327,10 +337,22 @@
   </div>
   <div id="kroky"></div>
   <div id="rollObal" style="display:none"><canvas id="roll" aria-label="Piano roll"></canvas></div>
+  <div class="riadok nastroje-skl">
+    <button class="ikona" id="tlacPosunVlavo" aria-label="Posunúť doľava" title="Posunúť doľava"><svg viewBox="0 0 24 24"><path d="M14.5 6 8.5 12l6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="ikona" id="tlacPosunVpravo" aria-label="Posunúť doprava" title="Posunúť doprava"><svg viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <span class="medzera"></span>
+    <button class="prepinac len-melodia" id="tlacAkordy">Akordy</button>
+    <div class="riadok oktava len-melodia">
+      <button class="ikona" id="tlacOktavaDole" aria-label="Oktáva nižšie">−</button>
+      <span id="oktavaText">Oktáva 0</span>
+      <button class="ikona" id="tlacOktavaHore" aria-label="Oktáva vyššie">+</button>
+    </div>
+  </div>
 </div>
 <div class="riadok pod-krokmi">
   <button class="prepinac" id="tlacMetronom">Metronóm</button>
-  <button class="prepinac" id="tlacZivy">Zapisovať naživo</button>
+  <button class="prepinac" id="tlacZivy">Zapisovať</button>
+  <button class="prepinac" id="tlacOpakuj" title="Drž pad počas hrania a opakuje sa v rytme">Opakovať</button>
   <span class="medzera"></span>
   <button class="prepinac" id="tlacSong">Song</button>
 </div>
@@ -351,7 +373,24 @@
   <div class="posuvnik"><label for="padHlasitost">Hlasitosť</label><input type="range" id="padHlasitost" min="0" max="150"><output id="padHlasitostText"></output></div>
   <div class="posuvnik"><label for="padVyska">Výška</label><input type="range" id="padVyska" min="-24" max="24"><output id="padVyskaText"></output></div>
   <div class="posuvnik"><label for="padPan">Panoráma</label><input type="range" id="padPan" min="-100" max="100"><output id="padPanText"></output></div>
+  <p class="nadpis mensi">Tvar zvuku</p>
+  <div class="posuvnik"><label for="padNabeh">Nábeh</label><input type="range" id="padNabeh" min="0" max="500" step="5"><output id="padNabehText"></output></div>
+  <div class="posuvnik"><label for="padDlzka">Dĺžka</label><input type="range" id="padDlzka" min="5" max="100"><output id="padDlzkaText"></output></div>
+  <div class="posuvnik"><label for="padFilter">Filter</label><input type="range" id="padFilter" min="0" max="100"><output id="padFilterText"></output></div>
+  <p class="nadpis mensi">Do efektov</p>
+  <div class="posuvnik"><label for="padOzvena">Ozvena</label><input type="range" id="padOzvena" min="0" max="100"><output id="padOzvenaText"></output></div>
+  <div class="posuvnik"><label for="padDozvuk">Dozvuk</label><input type="range" id="padDozvuk" min="0" max="100"><output id="padDozvukText"></output></div>
+  <div class="pole"><label for="padSkupina">Umlčanie</label><select id="padSkupina">
+    <option value="0">Žiadne</option><option value="1">Skupina 1 (napr. hi-haty)</option><option value="2">Skupina 2</option><option value="3">Skupina 3</option><option value="4">Skupina 4</option>
+  </select></div>
   <div class="riadok"><button id="tlacReverz" class="prepinac">Prehrávať odzadu</button></div>
+  <p class="nadpis mensi">Úpravy zvuku</p>
+  <div class="akcie">
+    <button id="tlacOrezNatrvalo">Orezať natrvalo</button>
+    <button id="tlacNormalizuj">Zosilniť na maximum</button>
+    <button id="tlacKopirujPad">Kopírovať do voľného slotu</button>
+  </div>
+  <p class="nadpis mensi">Kroky a zvuk</p>
   <div class="akcie">
     <button id="tlacNahoda">Náhodné kroky</button>
     <button id="tlacVymazKroky">Vymazať kroky</button>
@@ -363,6 +402,7 @@
 
 <section class="karta" id="karta-mixer" hidden>
   <p class="vysvetlivka">Stopy aktuálnej banky. M stlmí stopu, S nechá hrať len stopy so S.</p>
+  <div class="posuvnik hlavny"><label for="efMaster">Celkovo</label><input type="range" id="efMaster" min="0" max="150"><output id="efMasterText"></output></div>
   <div id="kanaly"></div>
 </section>
 
@@ -410,9 +450,17 @@
   </div>
   <p class="nadpis">Tempo</p>
   <div class="akcie"><button id="tlacTap">Ťukaj sem do rytmu</button></div>
+  <p class="nadpis">Zdieľať</p>
+  <div class="akcie"><button id="tlacZdielaj">Poslať song (WhatsApp, Drive…)</button></div>
+  <p class="nadpis">Klávesnica na PC</p>
+  <details class="pomoc"><summary>Skratky</summary>
+    <p>Medzerník = prehrať/zastaviť · Ctrl+Z = späť · Ctrl+Y = znova · ← → = predošlý/ďalší vzor</p>
+    <p>Pady: riadky 1 2 3 4 / Q W E R / A S D F / Y X C V (ako mriežka padov)</p>
+  </details>
   <p class="nadpis">Projekt</p>
   <details class="pomoc"><summary>Ako na to?</summary><p>Celý projekt aj so zvukmi v jednom súbore – otvoríš ho na PC alebo inom mobile.</p></details>
   <div class="akcie">
+    <button id="tlacNovyProjekt">Nový projekt</button>
     <button id="tlacUlozProjekt">Uložiť projekt</button>
     <button id="tlacOtvorProjekt">Otvoriť projekt</button>
     <button id="tlacVymazVzor" class="nebezpecne">Vymazať aktuálny vzor</button>
@@ -436,7 +484,9 @@ const farba = i => FARBY[i % 16];
 
 // melodia: false = pad hrá ako bicie (riadok krokov), true = má piano roll s tónmi
 const novyPad = () => ({ meno: '', hlasitost: 100, vyska: 0, pan: 0, zaciatok: 0, koniec: 100,
-                          reverz: false, stlmeny: false, solo: false, melodia: false, koren: 60, zvuk: null, buffer: null });
+                          reverz: false, stlmeny: false, solo: false, melodia: false, koren: 60,
+                          nabeh: 0, dlzka: 100, filter: 100, sendOzvena: 100, sendDozvuk: 100, skupina: 0,
+                          zvuk: null, buffer: null });
 // koren = MIDI číslo tónu, na ktorom je zvuk nahratý (60 = C4). Basa je C2 = 36.
 const pady = Array.from({ length: POCET }, novyPad);
 const prazdnyVzor = () => Array.from({ length: POCET }, () => Array(16).fill(0));
@@ -447,7 +497,7 @@ const prazdneMelodie = () => Array.from({ length: POCET }, () => []);
 let melodie = Array.from({ length: 4 }, prazdneMelodie);
 let tonina = 0;              // 0 = C, 2 = D, … (posun stupnice)
 let song = [0, 0, 1, 0];
-let efekty = { drive: 0, filter: 100, delay: 0, dozvuk: 0 };
+let efekty = { drive: 0, filter: 100, delay: 0, dozvuk: 0, master: 100 };
 let bpm = 100, swing = 0, stupnica = 'dur';
 
 let banka = 0, vybrany = 0;
@@ -463,7 +513,7 @@ let songRezim = false, metronom = false, zivyZaznam = false, klavesy = false, re
 //   úder → KANÁL padu (hlasitosť, panoráma) → EFEKTY → kompresor → analyzátor → reproduktor
 // Kanály a efekty staviame funkciami, ktoré dostanú "kontext" – tak ich vieme postaviť
 // raz pre živé hranie a raz pre export (OfflineAudioContext), a zvuk je v oboch rovnaký.
-let ctx = null, master = null, analyzatorVystup = null, fx = null, kanaly = [];
+let ctx = null, master = null, hlavnaHlasitost = null, analyzatorVystup = null, fx = null, kanaly = [];
 
 function zvuk() {
   if (!ctx) {
@@ -471,30 +521,53 @@ function zvuk() {
     master = ctx.createDynamicsCompressor();
     analyzatorVystup = ctx.createAnalyser();
     analyzatorVystup.fftSize = 2048;
-    master.connect(analyzatorVystup).connect(ctx.destination);
+    hlavnaHlasitost = ctx.createGain();            // hlavný fader v mixéri
+    hlavnaHlasitost.gain.value = efekty.master / 100;
+    master.connect(hlavnaHlasitost);
+    orezavac(ctx, hlavnaHlasitost, analyzatorVystup);
+    analyzatorVystup.connect(ctx.destination);
     fx = postavEfekty(ctx);
     fx.vystup.connect(master);
-    kanaly = postavKanaly(ctx, fx.vstup);
+    kanaly = postavKanaly(ctx, fx.vstup, fx);
   }
   if (ctx.state === 'suspended') ctx.resume();
   return ctx;
 }
 
+// SOFT CLIPPER na úplnom konci: tiché zvuky prejdú takmer bez zmeny, ale špičky nad 1
+// sa jemne "zaoblia" (tanh) namiesto tvrdého orezania, ktoré by praskalo.
+// WaveShaper vidí len vstup -1…1, preto signál najprv stíšime na polovicu (2 → 1)
+// a krivka tanh(2x) ho vráti späť: malé hodnoty ostanú rovnaké, veľké sa zaoblia pod 1.
+function orezavac(c, zdroj, ciel) {
+  const pred = c.createGain(), w = c.createWaveShaper(), n = 4096, k = new Float32Array(n);
+  pred.gain.value = 0.5;
+  for (let i = 0; i < n; i++) k[i] = Math.tanh(2 * ((i / (n - 1)) * 2 - 1));
+  w.curve = k;
+  zdroj.connect(pred).connect(w).connect(ciel);
+}
 const soloAktivne = () => pady.some(p => p.solo);
 function hlasitostKanala(p) {
   if (p.stlmeny || (soloAktivne() && !p.solo)) return 0;
   return p.hlasitost / 100;
 }
+// KANÁL padu ako v mixpulte:  filter → hlasitosť → panoráma → (suchý výstup)
+//                                                        ├→ send Ozvena → ozvena
+//                                                        └→ send Dozvuk → dozvuk
+// "Send" = koľko zo stopy pošleš do spoločného efektu. Kick nechaj suchý, snare daj do dozvuku…
 function nastavKanal(k, p, c, okamzite) {
-  if (okamzite) { k.g.gain.value = hlasitostKanala(p); k.pan.pan.value = p.pan / 100; return; }
-  // setTargetAtTime = plynulý presun hodnoty (bez lupnutia pri ťahaní fadera)
-  k.g.gain.setTargetAtTime(hlasitostKanala(p), c.currentTime, 0.015);
-  k.pan.pan.setTargetAtTime(p.pan / 100, c.currentTime, 0.015);
+  const hodnoty = [[k.g.gain, hlasitostKanala(p)], [k.pan.pan, p.pan / 100], [k.filter.frequency, filterHz(p.filter)],
+                   [k.sendO.gain, p.sendOzvena / 100], [k.sendD.gain, p.sendDozvuk / 100]];
+  for (const [param, v] of hodnoty) {
+    if (okamzite) param.value = v;
+    else param.setTargetAtTime(v, c.currentTime, 0.015);  // plynulý presun hodnoty (bez lupnutia)
+  }
 }
-function postavKanaly(c, ciel, okamzite) {
+function postavKanaly(c, ciel, e) {
   return pady.map(p => {
-    const k = { g: c.createGain(), pan: c.createStereoPanner() };
-    k.g.connect(k.pan).connect(ciel);
+    const k = { filter: c.createBiquadFilter(), g: c.createGain(), pan: c.createStereoPanner(), sendO: c.createGain(), sendD: c.createGain() };
+    k.filter.type = 'lowpass'; k.filter.Q.value = 1;
+    k.filter.connect(k.g).connect(k.pan).connect(ciel);
+    if (e) { k.pan.connect(k.sendO).connect(e.ozvenaVstup); k.pan.connect(k.sendD).connect(e.dozvukVstup); }
     nastavKanal(k, p, c, true);
     return k;
   });
@@ -522,7 +595,8 @@ function postavEfekty(c) {
   const e = {
     vstup: c.createGain(), skreslenie: c.createWaveShaper(), filter: c.createBiquadFilter(),
     vystup: c.createGain(), delay: c.createDelay(2), spatna: c.createGain(), delayMokry: c.createGain(),
-    dozvuk: c.createConvolver(), dozvukMokry: c.createGain()
+    dozvuk: c.createConvolver(), dozvukMokry: c.createGain(),
+    ozvenaVstup: c.createGain(), dozvukVstup: c.createGain()      // sem idú sendy z kanálov
   };
   e.skreslenie.oversample = '2x';
   e.filter.type = 'lowpass'; e.filter.Q.value = 0.8;
@@ -530,9 +604,9 @@ function postavEfekty(c) {
   e.dozvuk.buffer = impulz(c);
   e.vstup.connect(e.skreslenie).connect(e.filter);
   e.filter.connect(e.vystup);                                         // suchý signál
-  e.filter.connect(e.delay); e.delay.connect(e.spatna).connect(e.delay); // ozvena so spätnou väzbou
+  e.ozvenaVstup.connect(e.delay); e.delay.connect(e.spatna).connect(e.delay); // ozvena so spätnou väzbou
   e.delay.connect(e.delayMokry).connect(e.vystup);
-  e.filter.connect(e.dozvuk).connect(e.dozvukMokry).connect(e.vystup);
+  e.dozvukVstup.connect(e.dozvuk).connect(e.dozvukMokry).connect(e.vystup);
   nastavEfekty(e, c, true);
   return e;
 }
@@ -561,11 +635,17 @@ function zahrajDo(c, kanal, p, kedy, sila, poltony, dlzkaS) {
   src.buffer = p.buffer;
   const rychlost = 2 ** ((p.vyska + poltony) / 12);  // +12 poltónov = 2× rýchlejšie = o oktávu vyššie
   src.playbackRate.value = rychlost;
-  const g = c.createGain(); g.gain.value = sila;
-  src.connect(g).connect(kanal.g);
+  const g = c.createGain();
+  src.connect(g).connect(kanal.filter);
   const dl = p.buffer.duration, od = dl * p.zaciatok / 100, po = dl * p.koniec / 100;
   if (po - od < 0.005) return 0;
+  const t0 = Math.max(kedy, c.currentTime);
+  // OBÁLKA: nábeh = ako pomaly zvuk "nabehne" (0 = úder), dĺžka = koľko zo zvuku necháš znieť
+  if (p.nabeh > 0) { g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(sila, t0 + p.nabeh / 1000); }
+  else g.gain.value = sila;
   src.start(kedy, od, po - od);   // start(kedy, odkiaľ v zvuku, ako dlho)
+  umlcSkupinu(c, p, t0, { src, g });
+  if (!dlzkaS && p.dlzka < 100) dlzkaS = (po - od) / rychlost * p.dlzka / 100;
   if (dlzkaS) {
     // Tón z piano rollu má dĺžku: na konci ho za 30 ms stíšime (bez lupnutia) a zastavíme
     const koniec = Math.max(kedy, c.currentTime) + dlzkaS;
@@ -576,6 +656,22 @@ function zahrajDo(c, kanal, p, kedy, sila, poltony, dlzkaS) {
   }
   return (po - od) / rychlost;
 }
+// UMLČANIE (choke): pady v rovnakej skupine sa navzájom stíšia – zatvorený hi-hat
+// "zavrie" otvorený, presne ako na skutočných bicích.
+function umlcSkupinu(c, p, kedy, hlas) {
+  const i = pady.indexOf(p);
+  if (!c.hlasy) c.hlasy = [];
+  if (p.skupina) {
+    for (const h of c.hlasy) if (h.pad !== i && pady[h.pad].skupina === p.skupina && !h.umlcany && h.start < kedy) {
+      h.g.gain.cancelScheduledValues(kedy);
+      h.g.gain.setTargetAtTime(0, kedy, 0.008);
+      h.umlcany = true;
+    }
+  }
+  c.hlasy.push({ ...hlas, pad: i, start: kedy });
+  if (c.hlasy.length > 200) c.hlasy.splice(0, 100);   // staré hlasy zahodíme
+}
+
 // Živé hranie + všetky vizuály
 function hraj(i, kedy = 0, sila = 1, poltony = 0, padNaZasvietenie = i, dlzkaS = 0) {
   zvuk();
@@ -628,7 +724,27 @@ const BICIE = {
   'Cowbell': () => vyrob(0.3, t => { const sq = hz => Math.sign(Math.sin(2 * Math.PI * hz * t)); return { v: 0.5 * (sq(540) + sq(800)) * Math.exp(-t / 0.07) }; }),
   // Basa a akord do druhej rady – nech sa dá hneď skúsiť aj Klávesy
   'Bass': () => vyrob(0.6, (t, f) => { f += 2 * Math.PI * 65.4 / RATE; return { v: Math.tanh(3 * Math.sin(f)) * Math.exp(-t / 0.25), faza: f }; }),
-  'Pluck': () => vyrob(0.8, t => ({ v: [1, 2, 3, 4].reduce((s, h) => s + Math.sin(2 * Math.PI * 261.6 * h * t) / h * Math.exp(-t * h / 0.18), 0) }))
+  'Pluck': () => vyrob(0.8, t => ({ v: [1, 2, 3, 4].reduce((s, h) => s + Math.sin(2 * Math.PI * 261.6 * h * t) / h * Math.exp(-t * h / 0.18), 0) })),
+  // Rim: veľmi krátky vysoký "klik" – tón + štipka šumu
+  'Rim': () => vyrob(0.06, t => ({ v: (Math.sin(2 * Math.PI * 1700 * t) * 0.7 + sum() * 0.3) * Math.exp(-t / 0.008) })),
+  // Shaker: šum s pomalším nábehom – ako keď sa zrnká rozbehnú
+  'Shaker': () => vyrob(0.15, (t, f, p) => { const s = sum(); return { v: (s - p) * Math.min(1, t / 0.02) * Math.exp(-t / 0.04), pred: s }; }),
+  // 808: dlhý hlboký sínus (C2) – basový bubon, na ktorom sa dá hrať aj melódia
+  // (kľúč nesmie vyzerať ako číslo – JavaScript by ho zoradil na začiatok objektu!)
+  'Sub 808': () => vyrob(1.2, (t, f) => { f += 2 * Math.PI * (65.4 + 30 * Math.exp(-t / 0.03)) / RATE; return { v: Math.tanh(1.6 * Math.sin(f)) * Math.exp(-t / 0.5), faza: f }; }),
+  // Lead: pílovitá vlna (všetky harmonické, každá slabšia) – ostrý syntezátor
+  'Lead': () => vyrob(1.0, t => ({ v: [1, 2, 3, 4, 5, 6, 7, 8].reduce((s, h) => s + Math.sin(2 * Math.PI * 261.6 * h * t) / h, 0) * Math.min(1, t / 0.01) * Math.exp(-t / 0.6) })),
+  // Pad: dve mierne rozladené vlny s pomalým nábehom – mäkká "plocha"
+  'Pad': () => vyrob(2.2, t => ({ v: [1, 3, 5].reduce((s, h) => s + (Math.sin(2 * Math.PI * 261.6 * h * t) + Math.sin(2 * Math.PI * 262.9 * h * t)) / h, 0) * Math.min(1, t / 0.35) * Math.exp(-t / 1.4) })),
+  // Zvon: FM syntéza – jedna vlna rýchlo "kmitá" výškou druhej, vzniknú kovové alikvoty
+  'Zvon': () => vyrob(1.8, t => ({ v: Math.sin(2 * Math.PI * 523.25 * t + 2.2 * Math.exp(-t / 0.4) * Math.sin(2 * Math.PI * 523.25 * 3.5 * t)) * Math.exp(-t / 0.7) }))
+};
+// Ktoré zvuky sú melodické, na akom tóne sú (MIDI) a ktoré sa navzájom umlčujú
+const VLASTNOSTI = {
+  'Hi-hat': { skupina: 1 }, 'Open hat': { skupina: 1 },
+  'Bass': { melodia: true, koren: 36 }, 'Pluck': { melodia: true }, 'Sub 808': { melodia: true, koren: 36 },
+  'Lead': { melodia: true }, 'Pad': { melodia: true }, 'Zvon': { melodia: true, koren: 72 },
+  'Kick': { sendDozvuk: 0, sendOzvena: 0 }
 };
 
 function normalizuj(d) {
@@ -761,6 +877,7 @@ $id('tonina').onchange = e => { tonina = +e.target.value; obnovRezimy(); kresliR
 //  6. PADY A BANKY
 // =============================================================
 const padEl = [];
+const drzane = new Set();   // pady, ktoré práve držíš prstom (pre Opakovať)
 for (let i = 0; i < 16; i++) {
   const el = document.createElement('div');
   el.className = 'pad';
@@ -772,11 +889,12 @@ for (let i = 0; i < 16; i++) {
     vlnka(el, e);
     navigator.vibrate?.(8);                    // jemné ťuknutie (haptika)
     const g = banka * 16 + i;
+    if (!recRezim && !klavesy) { drzane.add(g); if (opakovat && zivyZaznam && hraBeat) zaznamenaj(); }
     if (recRezim) zacniNahravat(g);
     else if (klavesy) { hraj(vybrany, 0, 1, tonPadu(i), i); zivyTon(tonPadu(i)); }
     else { hraj(g); vyber(g); zivyKrok(g); }
   };
-  const pusti = () => { el.classList.remove('stlaceny'); if (nahravamPad >= 0 && nahravamPad % 16 === i) skonciNahravat(); };
+  const pusti = () => { drzane.delete(banka * 16 + i); el.classList.remove('stlaceny'); if (nahravamPad >= 0 && nahravamPad % 16 === i) skonciNahravat(); };
   el.onpointerup = pusti; el.onpointercancel = pusti;
   $id('pady').appendChild(el);
   padEl.push(el);
@@ -817,8 +935,8 @@ function vlnka(el, e) {
   if (pomaly) return;
   const r = el.getBoundingClientRect(), v = document.createElement('span');
   v.className = 'vlna';
-  v.style.left = (e.clientX - r.left) + 'px';
-  v.style.top = (e.clientY - r.top) + 'px';
+  v.style.left = (e.clientX ? e.clientX - r.left : r.width / 2) + 'px';   // z klávesnice: zo stredu
+  v.style.top = (e.clientY ? e.clientY - r.top : r.height / 2) + 'px';
   el.appendChild(v);
   v.animate([{ transform: 'scale(0)', opacity: 1 }, { transform: 'scale(5)', opacity: 0 }],
             { duration: 500, easing: 'cubic-bezier(.2,.8,.2,1)' }).onfinish = () => v.remove();
@@ -886,6 +1004,11 @@ const POSUVNIKY_PADU = {
   padHlasitost: ['hlasitost', v => v + ' %'],
   padVyska: ['vyska', v => (v > 0 ? '+' : '') + v],
   padPan: ['pan', v => v == 0 ? 'stred' : (v < 0 ? 'Ľ ' : 'P ') + Math.abs(v)],
+  padNabeh: ['nabeh', v => v + ' ms'],
+  padDlzka: ['dlzka', v => v + ' %'],
+  padFilter: ['filter', v => v >= 100 ? 'otvorený' : Math.round(filterHz(v)) + ' Hz'],
+  padOzvena: ['sendOzvena', v => v + ' %'],
+  padDozvuk: ['sendDozvuk', v => v + ' %'],
 };
 function vyber(g) {
   const zmena = g !== vybrany;
@@ -899,6 +1022,8 @@ function vyber(g) {
   }
   $id('tlacReverz').classList.toggle('zap', p.reverz);
   $id('tlacMelodia').classList.toggle('zap', p.melodia);
+  document.body.classList.toggle('melodicky', !!p.melodia);
+  $id('padSkupina').value = p.skupina || 0;
   $id('tlacNahoda').textContent = p.melodia ? 'Náhodná melódia' : 'Náhodné kroky';
   $id('tlacVymazKroky').textContent = p.melodia ? 'Vymazať tóny padu' : 'Vymazať kroky padu';
   $id('sklPad').textContent = p.zvuk ? p.meno : `Slot ${g + 1}`;
@@ -918,11 +1043,11 @@ for (const [id, [kluc, text]] of Object.entries(POSUVNIKY_PADU)) {
     if (p.koniec <= p.zaciatok) { if (kluc === 'zaciatok') p.koniec = p.zaciatok + 1; else p.zaciatok = p.koniec - 1; vyber(vybrany); }
     $id(id + 'Text').textContent = text(p[kluc]);
     nastavPosuvnik(e.target);
-    if (kluc === 'hlasitost' || kluc === 'pan') { obnovKanaly(); obnovMixerHodnoty(); }
+    if (['hlasitost', 'pan', 'filter', 'sendOzvena', 'sendDozvuk'].includes(kluc)) { obnovKanaly(); obnovMixerHodnoty(); }
     if (kluc === 'zaciatok' || kluc === 'koniec') kresliVlnu(false);
     ulozStav();
   };
-  $id(id).onchange = () => { if (id !== 'padHlasitost' && id !== 'padPan') hraj(vybrany); };
+  $id(id).onchange = () => { if (!['padHlasitost', 'padPan', 'padOzvena', 'padDozvuk'].includes(id)) hraj(vybrany); };
 }
 $id('padMeno').oninput = e => { pady[vybrany].meno = e.target.value; vykresliPady(); vykresliMixer(); ulozStav(); };
 
@@ -1198,6 +1323,11 @@ function planovac() {
       }
     }
     if (metronom && krok % 4 === 0) klik(t, krok === 0);
+    // OPAKOVANIE (note repeat): kým držíš pad, hrá sa na každý krok – rýchle hi-haty, rolky…
+    if (opakovat) for (const g of drzane) {
+      hraj(g, t, 0.75);
+      if (zivyZaznam && !pady[g].melodia && !vzory[aktivny][g][krok]) vzory[aktivny][g][krok] = 1;
+    }
     // MIDI clock: 24 impulzov na štvrťovú notu = 6 na jeden krok
     if (midiOut && posielatClock) for (let j = 0; j < 6; j++) poslatMidi([0xF8], dalsiCas + j * kd / 6);
     fronta.push({ krok, cas: t, vzor: aktivny, pozicia });
@@ -1213,11 +1343,13 @@ $id('tlacHraj').onclick = () => {
   $id('tlacHraj').setAttribute('aria-label', hraBeat ? 'Zastaviť' : 'Prehrať');
   if (hraBeat) {
     krok = 0; songPozicia = 0; dalsiCas = ctx.currentTime + 0.05; fronta.length = 0;
+    drzDisplej();
     if (midiOut && posielatClock) poslatMidi([0xFA], dalsiCas);   // Start
     planovac();
     casovac = setInterval(planovac, 25);
   } else {
     clearInterval(casovac);
+    pustiDisplej();
     if (midiOut) { if (posielatClock) poslatMidi([0xFC]); for (const ch of [0, 9]) poslatMidi([0xB0 + ch, 123, 0]); } // Stop + všetky tóny vypnúť
     if (zobrazenyKrok >= 0) bezecEl[zobrazenyKrok].classList.remove('teraz');
     zobrazenyKrok = hranyVzor = hranaPozicia = -1;
@@ -1353,7 +1485,8 @@ const POSUVNIKY_EFEKTOV = {
   efFilter: ['filter', v => v >= 100 ? 'otvorený' : Math.round(filterHz(v)) + ' Hz'],
   efDelay: ['delay', v => v + ' %'],
   efDozvuk: ['dozvuk', v => v + ' %'],
-  efSwing: ['swing', v => v + ' %']
+  efSwing: ['swing', v => v + ' %'],
+  efMaster: ['master', v => v + ' %']
 };
 function obnovEfektyUI() {
   for (const [id, [k, t]] of Object.entries(POSUVNIKY_EFEKTOV)) {
@@ -1367,6 +1500,7 @@ for (const [id, [k, t]] of Object.entries(POSUVNIKY_EFEKTOV)) {
     if (k === 'swing') swing = v; else efekty[k] = v;
     $id(id + 'Text').textContent = t(v); nastavPosuvnik(e.target);
     if (fx) nastavEfekty(fx, ctx);
+    if (hlavnaHlasitost) hlavnaHlasitost.gain.setTargetAtTime(efekty.master / 100, ctx.currentTime, 0.02);
     ulozStav();
   };
 }
@@ -1379,13 +1513,16 @@ async function vyrenderuj(poradie, chvost, moznosti = {}) {
   pady.forEach(p => { if (p.zvuk && !p.buffer) vyrobBuffer(p); });
   const kd = dlzkaKroku(), R = 44100;
   const oc = new OfflineAudioContext(2, Math.ceil((poradie.length * 16 * kd + chvost) * R), R);
-  let vstup = oc.destination;
+  let vstup = oc.destination, e = null;
   if (!moznosti.sucho) {   // stopy pre Cubase sú "suché" – efekty si dáš v Cubase
-    const e = postavEfekty(oc), komp = oc.createDynamicsCompressor();
-    e.vystup.connect(komp).connect(oc.destination);
+    e = postavEfekty(oc);
+    const komp = oc.createDynamicsCompressor(), hl = oc.createGain();
+    hl.gain.value = efekty.master / 100;
+    e.vystup.connect(komp).connect(hl);
+    orezavac(oc, hl, oc.destination);
     vstup = e.vstup;
   }
-  const kan = postavKanaly(oc, vstup);
+  const kan = postavKanaly(oc, vstup, e);
   const jeden = moznosti.lenPad;
   if (jeden !== undefined) kan[jeden].g.gain.value = pady[jeden].hlasitost / 100; // stopa hrá aj keď nie je sólo
   poradie.forEach((vz, r) => {
@@ -1453,15 +1590,22 @@ $id('tlacVymazVzor').onclick = () => {
   }
 };
 $id('tlacReset').onclick = () => {
-  if (!confirm('Nahradiť sloty 1–10 základnými zvukmi?')) return;
-  nacitajBicie(); vyber(vybrany); vykresliMixer(); kresliVlnu(true);
+  if (!confirm('Nahradiť sloty 1–16 základnými zvukmi?')) return;
+  nacitajBicie(); vyber(vybrany); vykresliMixer(); kresliVlnu(true); segBanky.nastav(banka);
 };
+function nastavZakladnyZvuk(i, meno) {
+  Object.assign(pady[i], novyPad(), { meno, zvuk: BICIE[meno]() }, VLASTNOSTI[meno] || {});
+  ulozZvuk(i);
+}
 function nacitajBicie() {
-  Object.entries(BICIE).forEach(([meno, vyrobZvuk], i) => {
-    Object.assign(pady[i], novyPad(), { meno, zvuk: vyrobZvuk(), melodia: meno === 'Bass' || meno === 'Pluck', koren: meno === 'Bass' ? 36 : 60 });
-    ulozZvuk(i);
-  });
+  Object.keys(BICIE).forEach((meno, i) => nastavZakladnyZvuk(i, meno));
   obnovKanaly(); ulozStav();
+}
+// Staršie projekty dostanú nové zvuky do prázdnych slotov 11–16 (len raz)
+function doplnNoveZvuky() {
+  const nove = ['Rim', 'Shaker', 'Sub 808', 'Lead', 'Pad', 'Zvon'];
+  nove.forEach((meno, j) => { if (!pady[10 + j].zvuk && !pady.some(p => p.meno === meno)) nastavZakladnyZvuk(10 + j, meno); });
+  obnovKanaly();
 }
 
 
@@ -1472,10 +1616,11 @@ const roll = $id('roll'), rctx = roll.getContext('2d');
 const RIADOK = 28, POPIS = 36;           // výška riadku a šírka stĺpca s názvami tónov
 let rollRiadky = [], rollW = 0, rollAkcia = null;
 
+let rollOktava = 0, akordy = false;
 function riadkyRollu() {
-  const st = STUPNICE[stupnica].t, r = [];
-  for (let o = 0; o < 2; o++) for (const x of st) r.push(tonina + o * 12 + x);
-  r.push(tonina + 24);
+  const st = STUPNICE[stupnica].t, r = [], z = tonina + rollOktava * 12;
+  for (let o = 0; o < 2; o++) for (const x of st) r.push(z + o * 12 + x);
+  r.push(z + 24);
   return r.reverse();                    // vysoké tóny hore, ako na klavíri postavenom nabok
 }
 const sirkaKroku = () => (rollW - POPIS) / 16;
@@ -1549,7 +1694,16 @@ roll.onpointerdown = e => {
   } else {
     const nova = { k, t, d: 1 };
     noty.push(nova);
-    rollAkcia = { n: nova, typ: 'nova', pohol: false };
+    rollAkcia = { n: nova, typ: 'nova', pohol: false, spolu: [nova] };
+    // AKORD: k tónu pridáme 3. a 5. stupeň stupnice (napr. C → C E G). Tak vzniká "trojzvuk".
+    if (akordy) {
+      const hore = [...rollRiadky].reverse(), idx = hore.indexOf(t);
+      const ine = STUPNICE[stupnica].t.length === 12 ? [t + 4, t + 7] : [hore[idx + 2], hore[idx + 4]];
+      for (const t2 of ine) if (t2 !== undefined && !noty.some(m => m.k === k && m.t === t2)) {
+        const m = { k, t: t2, d: 1 }; noty.push(m); rollAkcia.spolu.push(m);
+        hraj(vybrany, 0, 0.6, t2, vybrany, dlzkaKroku() * 2);
+      }
+    }
     hraj(vybrany, 0, 0.9, t, vybrany, dlzkaKroku() * 2);
     navigator.vibrate?.(6);
   }
@@ -1568,7 +1722,7 @@ roll.onpointermove = e => {
     }
   } else {
     const d = Math.max(1, Math.min(16 - n.k, k - n.k + 1));
-    if (d !== n.d) { n.d = d; a.pohol = true; kresliRoll(); }
+    if (d !== n.d) { for (const m of (a.spolu || [n])) m.d = d; a.pohol = true; kresliRoll(); }
   }
 };
 roll.onpointerup = roll.onpointercancel = () => {
@@ -1760,6 +1914,112 @@ $id('suborProjekt').onchange = async e => {
   } catch (err) { alert('Toto nie je súbor projektu Sampler.'); }
 };
 
+
+// =============================================================
+//  ĎALŠIE NÁSTROJE
+// =============================================================
+// Umlčanie
+$id('padSkupina').onchange = e => { pady[vybrany].skupina = +e.target.value; ulozStav(); };
+
+// Úpravy zvuku (natrvalo – menia samotný zvuk, nedajú sa vrátiť cez Späť)
+$id('tlacOrezNatrvalo').onclick = () => {
+  const p = pady[vybrany];
+  if (!p.zvuk || (p.zaciatok === 0 && p.koniec === 100)) return;
+  if (!confirm('Orezať zvuk natrvalo? Odrezaná časť sa vymaže.')) return;
+  const n = p.zvuk.data.length;
+  let a = Math.floor(n * p.zaciatok / 100), b = Math.ceil(n * p.koniec / 100);
+  if (p.reverz) [a, b] = [n - b, n - a];      // pri prehrávaní odzadu je zvuk otočený
+  p.zvuk = { rate: p.zvuk.rate, data: p.zvuk.data.slice(a, b) };
+  p.zaciatok = 0; p.koniec = 100; p.buffer = null;
+  ulozZvuk(vybrany); ulozStav(); vyber(vybrany); kresliVlnu(true); hraj(vybrany);
+};
+$id('tlacNormalizuj').onclick = () => {
+  const p = pady[vybrany]; if (!p.zvuk) return;
+  p.zvuk = { rate: p.zvuk.rate, data: normalizuj(p.zvuk.data.slice()) };
+  p.buffer = null; ulozZvuk(vybrany); kresliVlnu(true); hraj(vybrany);
+};
+$id('tlacKopirujPad').onclick = () => {
+  const p = pady[vybrany]; if (!p.zvuk) return;
+  const zBanky = pady.findIndex((q, i) => !q.zvuk && Math.floor(i / 16) === banka);
+  const ciel = zBanky >= 0 ? zBanky : pady.findIndex(q => !q.zvuk);
+  if (ciel < 0) { alert('Všetkých 64 slotov je plných.'); return; }
+  Object.assign(pady[ciel], Object.fromEntries(META.map(k => [k, p[k]])),
+    { meno: (p.meno + ' 2').slice(0, 14), solo: false, zvuk: { rate: p.zvuk.rate, data: p.zvuk.data.slice() }, buffer: null });
+  ulozZvuk(ciel); ulozStav();
+  banka = Math.floor(ciel / 16); segBanky.nastav(banka);
+  vyber(ciel); vykresliMixer(); obnovKanaly(); vlnaPadov();
+};
+
+// Posun krokov / tónov o jeden krok (dookola)
+function posun(smer) {
+  zaznamenaj();
+  if (pady[vybrany].melodia) melodie[upravovany][vybrany].forEach(n => { n.k = (n.k + smer + 16) % 16; n.d = Math.min(n.d, 16 - n.k); });
+  else {
+    const r = vzory[upravovany][vybrany];
+    vzory[upravovany][vybrany] = r.map((_, k) => r[(k - smer + 16) % 16]);
+  }
+  vykresliKroky(); ulozStav();
+}
+$id('tlacPosunVlavo').onclick = () => posun(-1);
+$id('tlacPosunVpravo').onclick = () => posun(1);
+
+// Akordy a oktáva piano rollu
+$id('tlacAkordy').onclick = e => { akordy = !akordy; e.currentTarget.classList.toggle('zap', akordy); };
+function zmenOktavu(o) {
+  rollOktava = Math.max(-2, Math.min(2, rollOktava + o));
+  $id('oktavaText').textContent = `Oktáva ${rollOktava > 0 ? '+' : ''}${rollOktava}`;
+  kresliRoll(true);
+}
+$id('tlacOktavaDole').onclick = () => zmenOktavu(-1);
+$id('tlacOktavaHore').onclick = () => zmenOktavu(1);
+
+// Opakovanie úderov
+let opakovat = false;
+$id('tlacOpakuj').onclick = e => { opakovat = !opakovat; e.currentTarget.classList.toggle('zap', opakovat); };
+
+// Nový projekt: vymaže vzory a song, zvuky nechá (dá sa vrátiť cez Späť)
+$id('tlacNovyProjekt').onclick = () => {
+  if (!confirm('Začať nový projekt? Vzory a song sa vymažú, zvuky ostanú. Dá sa to vrátiť tlačidlom Späť.')) return;
+  zaznamenaj();
+  vzory = Array.from({ length: 4 }, prazdnyVzor);
+  melodie = Array.from({ length: 4 }, prazdneMelodie);
+  song = [];
+  ulozStav(); vykresliKroky(true); vykresliRetaz();
+};
+
+// Zdieľanie cez Android (WhatsApp, Drive, e-mail…) – Web Share API
+$id('tlacZdielaj').onclick = e => sPotvrdenim(e.currentTarget, async () => {
+  const blob = naWav(await vyrenderuj(song.length ? song : [upravovany], 2.5));
+  const subor = new File([blob], 'sampler-song.wav', { type: 'audio/wav' });
+  if (navigator.canShare?.({ files: [subor] })) await navigator.share({ files: [subor], title: 'Môj beat zo Samplera' });
+  else stiahni(blob, 'sampler-song.wav');   // na PC sa súbor len stiahne
+});
+
+// Displej nezhasne, kým hrá hudba (Wake Lock API)
+let zamokDispleja = null;
+async function drzDisplej() { try { zamokDispleja = await navigator.wakeLock?.request('screen'); } catch (e) {} }
+function pustiDisplej() { zamokDispleja?.release().catch(() => {}); zamokDispleja = null; }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && hraBeat) drzDisplej(); });
+
+// Klávesnica na PC: pady sú rozložené ako mriežka 4×4 na klávesnici
+const KLAVESY_PADOV = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'KeyQ', 'KeyW', 'KeyE', 'KeyR',
+                       'KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyZ', 'KeyX', 'KeyC', 'KeyV'];   // KeyZ = Y na slovenskej klávesnici
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input, select, textarea')) return;   // pri písaní názvu nič neprepíname
+  const ctrl = e.ctrlKey || e.metaKey;
+  if (e.code === 'Space') { e.preventDefault(); $id('tlacHraj').click(); return; }
+  if (ctrl && e.code === 'KeyZ') { e.preventDefault(); (e.shiftKey ? $id('tlacZnova') : $id('tlacSpat')).click(); return; }
+  if (ctrl && e.code === 'KeyY') { e.preventDefault(); $id('tlacZnova').click(); return; }
+  if (ctrl || e.repeat) return;
+  if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { segVzory.tlacidla[(upravovany + (e.code === 'ArrowLeft' ? 3 : 1)) % 4].click(); return; }
+  const i = KLAVESY_PADOV.indexOf(e.code);
+  if (i >= 0) padEl[i].onpointerdown({ preventDefault() {}, pointerId: 0, clientX: 0, clientY: 0 });
+});
+document.addEventListener('keyup', e => {
+  const i = KLAVESY_PADOV.indexOf(e.code);
+  if (i >= 0) padEl[i].onpointerup();
+});
+
 // =============================================================
 //  POHĽAD: Hrať (veľké pady) / Skladať (pásiky padov + kroky alebo piano roll)
 // =============================================================
@@ -1879,9 +2139,10 @@ function slucka(t) {
 //  14. UKLADANIE
 // =============================================================
 const KLUC = 'sampler-stav';
-const META = ['meno', 'hlasitost', 'vyska', 'pan', 'zaciatok', 'koniec', 'reverz', 'stlmeny', 'solo', 'melodia', 'koren'];
+const META = ['meno', 'hlasitost', 'vyska', 'pan', 'zaciatok', 'koniec', 'reverz', 'stlmeny', 'solo', 'melodia', 'koren',
+              'nabeh', 'dlzka', 'filter', 'sendOzvena', 'sendDozvuk', 'skupina'];
 function stavProjektu() {
-  return { verzia: 3, bpm, swing, efekty, vzory, melodie, song, songRezim, stupnica, tonina,
+  return { verzia: 3, noveZvuky1: true, bpm, swing, efekty, vzory, melodie, song, songRezim, stupnica, tonina,
            pady: pady.map(p => Object.fromEntries(META.map(k => [k, p[k]]))) };
 }
 function ulozStav() {
@@ -1969,6 +2230,7 @@ async function start() {
   if (u) aplikujStav(u);
   if (!u || !maZvuky) nacitajBicie();
   if (!u) { ukazka(); ulozStav(); }
+  else if (!u.noveZvuky1) { doplnNoveZvuky(); }
   obnovVsetko();
   nastavPohlad(false); obnovSpatUI();
   requestAnimationFrame(slucka);

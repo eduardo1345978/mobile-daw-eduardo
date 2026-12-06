@@ -1,6 +1,6 @@
 // Service worker = malý pomocník, ktorý si uloží súbory appky do mobilu.
 // Vďaka nemu sa Sampler otvorí aj bez internetu (po prvom načítaní).
-const CACHE = 'sampler-v7';
+const CACHE = 'sampler-v9';
 const SUBORY = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png',
   './fonts/chakra-petch-latin-500-normal.woff2', './fonts/chakra-petch-latin-600-normal.woff2',
   './fonts/chakra-petch-latin-ext-500-normal.woff2', './fonts/chakra-petch-latin-ext-600-normal.woff2'];
