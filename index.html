@@ -54,9 +54,12 @@
   .medzera { flex: 1; }
 
   /* Prepínač so zapnutým stavom: biely text + malá bodka */
-  .prepinac { display: inline-flex; align-items: center; gap: 8px; height: 44px; font-size: 13px; }
+  /* PREPÍNAČ = čip: zaoblené tlačidlo s bodkou. Zapnutý má svetlejší podklad, biely text aj bodku. */
+  .prepinac { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 13px 0 12px; border-radius: 18px;
+    font-size: 13px; background: var(--plocha); transition: background .2s, color .2s, transform .3s var(--pruzina); }
+  .prepinac:active { transform: scale(.95); }
   .prepinac::before { content: ''; width: 6px; height: 6px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--slaby); transition: background .2s, box-shadow .2s; }
-  .prepinac.zap { color: var(--text); }
+  .prepinac.zap { color: var(--text); background: #2a3247; }
   .prepinac.zap::before { background: var(--text); box-shadow: none; }
   #tlacRec.zap::before { background: var(--rec); animation: dych 1.2s ease-in-out infinite; }
   @keyframes dych { 50% { opacity: .3; } }
@@ -192,7 +195,7 @@
     transition: background .2s, transform .3s var(--pruzina); }
   .akcie button:active { transform: scale(.95); background: var(--plocha2); }
   .akcie .nebezpecne { color: var(--nebezpecne); }
-  .akcie .prepinac { padding-left: 12px; }
+  .akcie .prepinac { height: 40px; border-radius: 10px; }
   .vysvetlivka { font-size: 12px; color: var(--tlmeny); line-height: 1.5; margin: 0 0 12px; }
   .nadpis { font-size: 15px; font-weight: 600; color: var(--text); margin: 24px 0 0; }
   .nadpis:first-child { margin-top: 0; }
@@ -232,7 +235,9 @@
   #vzory { margin-right: 2px; }
 
   /* Hlavička skladania: pad + Melódia + tónina/stupnica */
-  .hlavicka-skl { margin-top: 12px; gap: 12px; }
+  .hlavicka-skl { margin-top: 12px; gap: 8px; }
+  .hlavicka-skl .medzera { min-width: 0; }
+  .hlavicka-skl select { max-width: 120px; }
   #sklPad { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; }
   #sklPad::before { content: ''; width: 10px; height: 10px; border-radius: 3px; background: var(--farba); }
   .hlavicka-skl select { height: 36px; padding: 0 8px; font-size: 13px; }
@@ -267,7 +272,7 @@
   .nastroje-skl .oktava { gap: 2px; }
   .nastroje-skl .ikona { font-size: 18px; }
   #oktavaText { font-size: 13px; color: var(--tlmeny); min-width: 66px; text-align: center; font-variant-numeric: tabular-nums; }
-  .pod-krokmi { flex-wrap: wrap; gap: 0 16px; }
+  .pod-krokmi { flex-wrap: wrap; gap: 8px; }
   body:not(.melodicky) .len-melodia { display: none !important; }
 
   /* MAČKY */
@@ -299,12 +304,18 @@
   body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
   .vrch { position: sticky; top: 0; z-index: 30; background: var(--panel); margin: 0 -16px; padding: max(8px, env(safe-area-inset-top)) 16px 0; }
   .vrch .lista { gap: 8px; }
-  .vrch .obrazovka { height: 44px; margin-top: 6px; }
+  .vrch .obrazovka { height: 40px; margin: 6px 0 2px; }
+  .vrch #udajVlavo { display: none; }
+  .rec-mod .vrch #udajVlavo { display: block; color: var(--rec); }
+  .vrch::after { content: ''; position: absolute; left: 0; right: 0; bottom: -12px; height: 12px; pointer-events: none;
+    background: linear-gradient(var(--panel), transparent); }   /* jemný prechod, keď pod vrchom scrolluje obsah */
   .vrch #udajVpravo { top: 0; }
-  .stranka { padding-top: 12px; }
+  .stranka { padding-top: 14px; }
+  .nad-padmi { margin: 14px 0 8px; }
   .stranka h2 { font-size: 18px; font-weight: 600; margin: 8px 0 4px; }
   .stranka h2 ~ h2 { margin-top: 32px; }
-  .nastroje-pady { flex-wrap: wrap; gap: 0 16px; }
+  .nastroje-pady { gap: 6px; justify-content: space-between; }
+  .nastroje-pady .prepinac { padding: 0 10px 0 9px; gap: 6px; flex: 1; justify-content: center; min-width: 0; }
   .nazov-padu { font-size: 14px; font-weight: 600; color: var(--text); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tempo-riadok { margin: 16px 0 4px; gap: 12px; }
   .tempo-riadok label { font-size: 13px; color: var(--tlmeny); }
@@ -331,7 +342,7 @@
   .harok-pozadie { position: absolute; inset: 0; background: rgba(5,8,15,.6); }
   .harok-telo { position: absolute; left: 0; right: 0; bottom: 0; max-width: 520px; margin: 0 auto; max-height: 86vh; overflow-y: auto;
     background: var(--panel); border-radius: 20px 20px 0 0; padding: 6px 16px calc(24px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 40px rgba(0,0,0,.4); }
-  .harok-hlava { justify-content: center; height: 14px; }
+  .harok-hlava { justify-content: center; height: 28px; margin: -6px -16px 0; touch-action: none; cursor: grab; }
   .harok-uchop { width: 40px; height: 4px; border-radius: 2px; background: var(--slaby); }
   #tlacZavriHarok { position: absolute; top: 10px; right: 10px; z-index: 3; background: var(--plocha); }
   .harok-telo #padMeno { padding-right: 48px; }
@@ -404,7 +415,7 @@
     <ol>
       <li><b>Ťukaj na pady</b> – hráš. Podrž pad – upravíš jeho zvuk.</li>
       <li><b>Sekvencer</b> dole – zapni kroky a daj ▶, beat sa točí dokola.</li>
-      <li><b>Mačky</b> – Muse-Cat ti jedným ťuknutím napíše celú pesničku.</li>
+      <li><b>Song</b> – poskladaj vzory A–D za sebou do celej skladby.</li>
     </ol>
     <button id="tlacUvodOk">Rozumiem</button>
   </div>
@@ -414,7 +425,7 @@
 <section class="stranka" id="str-sekvencer" hidden>
   <div id="padySkladanie"></div>
   <div class="riadok hlavicka-skl">
-    <span id="sklPad"></span>
+    <span id="sklPad" hidden></span>
     <button class="ikona" id="tlacUpravZvuk" aria-label="Upraviť zvuk" title="Upraviť zvuk"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="16" cy="7" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="10" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
     <button class="prepinac" id="tlacMelodia">Melódia</button>
     <span class="medzera"></span>
@@ -446,53 +457,7 @@
 </section>
 
 <!-- ========== 3. MAČKY ========== -->
-<section class="stranka" id="str-macky" hidden>
-  <h2>Mačky</h2>
 
-  <p class="vysvetlivka">Mačky z tvojej Cat Suite. Píšu do vzoru, ktorý máš vybraný (A–D). Všetko sa dá vrátiť tlačidlom Späť.</p>
-
-  <details class="macka" style="--m:#ffc94a" open><summary><h3>Muse-Cat</h3><p>Napíše celú pesničku: akordy, bicie, basu aj melódiu do vzorov A–D a poskladá song.</p></summary>
-    <div class="pole"><label for="museZaner">Žáner</label><select id="museZaner"></select></div>
-    <div class="pole"><label for="museNalada">Nálada</label><select id="museNalada"></select></div>
-    <div class="akcie"><button class="hlavna-akcia" id="tlacMuse">Napíš pesničku</button></div>
-  </details>
-  <details class="macka" style="--m:#ff5a5f"><summary><h3>Drum-Cat</h3><p>Bicie v 13 štýloch, s tichými "duchmi" a fillmi ako od bubeníka.</p></summary>
-    <div class="pole"><label for="drumStyl">Štýl</label><select id="drumStyl"></select></div>
-    <div class="posuvnik"><label for="drumHustota">Hustota</label><input type="range" id="drumHustota" min="0" max="100" value="50"><output id="drumHustotaText">50 %</output></div>
-    <div class="akcie"><button class="prepinac" id="tlacDrumFill">Fill na konci</button><button class="hlavna-akcia" id="tlacDrum">Vygenerovať bicie</button></div>
-  </details>
-  <details class="macka" style="--m:#a47bff"><summary><h3>Chord-Cat</h3><p>Akordové postupy z Markovovho reťazca: každý akord si vyberá ďalší podľa žánru a nálady.</p></summary>
-    <div class="pole"><label for="chordZaner">Žáner</label><select id="chordZaner"></select></div>
-    <div class="pole"><label for="chordNalada">Nálada</label><select id="chordNalada"></select></div>
-    <div class="pole"><label for="chordTyp">Akordy</label><select id="chordTyp"><option value="3">Trojzvuky</option><option value="4">Septakordy</option></select></div>
-    <div class="pole"><label for="chordRozlozenie">Rozloženie</label><select id="chordRozlozenie"><option value="vzory">1 akord na vzor (A–D)</option><option value="jeden">4 akordy v jednom vzore</option></select></div>
-    <div class="pole"><label for="chordPad">Zvuk</label><select id="chordPad" class="vyber-padu" data-pref="Pad,Pluck,Lead"></select></div>
-    <div class="akcie"><button class="hlavna-akcia" id="tlacChord">Vygenerovať akordy</button></div>
-    <p class="akordy-text" id="chordText"></p>
-  </details>
-  <details class="macka" style="--m:#4ab4ff"><summary><h3>Bass-Cat</h3><p>Basová linka, ktorá ide podľa akordov od Chord-Cat.</p></summary>
-    <div class="pole"><label for="bassStyl">Štýl</label><select id="bassStyl"></select></div>
-    <div class="pole"><label for="bassPad">Zvuk</label><select id="bassPad" class="vyber-padu" data-pref="Bass,Sub 808"></select></div>
-    <div class="akcie"><button class="hlavna-akcia" id="tlacBass">Vygenerovať basu</button></div>
-  </details>
-  <details class="macka" style="--m:#5ef0a0"><summary><h3>Orbit-Cat</h3><p>Arpeggiátor: tóny akordu obiehajú ako planéty, každý iným tempom.</p></summary>
-    <div class="pole"><label for="orbitRezim">Pohyb</label><select id="orbitRezim">
-      <option value="orbity">Orbity</option><option value="hore">Hore</option><option value="dole">Dole</option><option value="horedole">Hore a dole</option><option value="nahoda">Náhodne</option></select></div>
-    <div class="pole"><label for="orbitRychlost">Rýchlosť</label><select id="orbitRychlost"><option value="1">Šestnástiny</option><option value="2">Osminy</option></select></div>
-    <div class="pole"><label for="orbitPad">Zvuk</label><select id="orbitPad" class="vyber-padu" data-pref="Pluck,Zvon,Lead"></select></div>
-    <div class="akcie"><button class="hlavna-akcia" id="tlacOrbit">Vygenerovať arpeggio</button></div>
-  </details>
-  <details class="macka" style="--m:#4ae6d9"><summary><h3>Gate-Cat</h3><p>Seká celý zvuk do rytmu, ktorý si nakreslíš (trance gate).</p></summary>
-    <div class="riadok"><button class="prepinac" id="tlacGate">Zapnuté</button><span class="medzera"></span>
-      <button class="tichy-chip" data-gate="trance">Trance</button><button class="tichy-chip" data-gate="polovica">Polovica</button><button class="tichy-chip" data-gate="nahoda">Náhoda</button></div>
-    <div id="gateKroky"></div>
-    <div class="posuvnik"><label for="gateHlbka">Hĺbka</label><input type="range" id="gateHlbka" min="0" max="100"><output id="gateHlbkaText"></output></div>
-  </details>
-  <details class="macka" style="--m:#ff7bc4"><summary><h3>Chop-Cat</h3><p>Živé glitche v tempe. Drž tlačidlo počas hrania a pusti.</p></summary>
-    <div id="chopPady"></div>
-  </details>
-
-</section>
 
 <!-- ========== 4. MIX ========== -->
 <section class="stranka" id="str-mix" hidden>
@@ -518,18 +483,31 @@
     <button class="prepinac" id="tlacZmraz" title="Drž – ozvena sa zamrazí a točí dokola">Zamraziť (drž)</button>
   </div>
 
+  <h2>Živé efekty</h2>
+  <div class="macka" style="--m:#ff7bc4"><h3>Chop-Cat</h3><p>Živé glitche v tempe. Drž tlačidlo počas hrania a pusti.</p>
+    <div id="chopPady"></div>
+  </div>
+  <div class="macka" style="--m:#4ae6d9"><h3>Gate-Cat</h3><p>Seká celý zvuk do rytmu, ktorý si nakreslíš. Ťukaj na políčka.</p>
+    <div class="riadok"><button class="prepinac" id="tlacGate">Zapnuté</button><span class="medzera"></span>
+      <button class="tichy-chip" data-gate="trance">Trance</button><button class="tichy-chip" data-gate="polovica">Polovica</button><button class="tichy-chip" data-gate="nahoda">Náhoda</button></div>
+    <div id="gateKroky"></div>
+    <div class="posuvnik"><label for="gateHlbka">Hĺbka</label><input type="range" id="gateHlbka" min="0" max="100"><output id="gateHlbkaText"></output></div>
+  </div>
 </section>
 
 <!-- ========== 5. VIAC ========== -->
-<section class="stranka" id="str-viac" hidden>
+<section class="stranka" id="str-song" hidden>
   <h2>Song</h2>
 
   <p class="vysvetlivka">Poskladaj vzory za sebou do skladby. Zapni Song pri tlačidle prehrávania a hrá sa celá reťaz. Ťuknutím na článok ho odstrániš.</p>
   <div id="retaz"></div>
   <div class="pridaj" id="pridaj"></div>
   <div class="akcie"><button id="tlacVymazSong" class="nebezpecne">Vymazať song</button></div>
+</section>
 
-
+<!-- ========== 5. VIAC ========== -->
+<section class="stranka" id="str-viac" hidden>
+  <h2>Projekt</h2>
   <p class="nadpis">Do Cubase</p>
   <details class="pomoc"><summary>Ako na to?</summary><p>MIDI súbor pretiahni do Cubase: bicie sú na štandardných GM notách (Kick C1, Snare D1, Hi-hat F#1), takže hrajú v Groove Agente hneď. Melódie majú vlastné stopy. Stopy (WAV) sú suché, bez efektov, všetky začínajú v 1. takte – v Cubase ich len položíš pod seba a mixuješ.</p></details>
   <div class="akcie">
@@ -582,7 +560,7 @@
 <nav id="dolnaLista">
   <button data-str="pady" class="zap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.8"/></svg><span>Pady</span></button>
   <button data-str="sekvencer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="5" width="3" height="14" rx="1.2"/><rect x="10.5" y="9" width="3" height="10" rx="1.2"/><rect x="17" y="7" width="3" height="12" rx="1.2"/></svg><span>Sekvencer</span></button>
-  <button data-str="macky"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19V8l3.5 3h7L19 8v11z" stroke-linejoin="round"/><circle cx="9.5" cy="14" r=".6"/><circle cx="14.5" cy="14" r=".6"/></svg><span>Mačky</span></button>
+  <button data-str="song"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3.5" y="6" width="5" height="12" rx="1.5"/><rect x="9.5" y="6" width="5" height="12" rx="1.5"/><rect x="15.5" y="6" width="5" height="12" rx="1.5"/></svg><span>Song</span></button>
   <button data-str="mix"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 4v16M12 4v16M18 4v16" stroke-linecap="round"/><rect x="4" y="13" width="4" height="3" rx="1"/><rect x="10" y="7" width="4" height="3" rx="1"/><rect x="16" y="11" width="4" height="3" rx="1"/></svg><span>Mix</span></button>
   <button data-str="viac"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></svg><span>Viac</span></button>
 </nav>
@@ -2229,329 +2207,11 @@ document.addEventListener('keyup', e => {
 // =============================================================
 //  CAT SUITE – mačky z tvojich VST pluginov (C++/JUCE), prepísané do JavaScriptu
 // =============================================================
-// Princíp je rovnaký ako v DAW: "MIDI mačky" (Drum, Chord, Bass, Orbit) nevydávajú zvuk,
-// ale PÍŠU noty – sem do vzorov a piano rollu. Chord-Cat zapíše akordy do "harmonia",
-// Bass-Cat a Orbit-Cat si ich prečítajú, ako keď v Cubase pošleš MIDI z jedného pluginu do druhého.
+// Zostali len mačky, ktoré sú NÁSTROJOM v tvojich rukách (hudbu robíš ty, nie appka):
+// Chop-Cat = glitche, ktoré hráš prstom, Gate-Cat = rytmus sekania, ktorý si nakreslíš.
 
 const rnd = () => Math.random();
 const obmedz = (x, a, b) => Math.max(a, Math.min(b, x));
-const najdiPad = mena => { for (const m of mena) { const i = pady.findIndex(p => p.zvuk && p.meno === m); if (i >= 0) return i; } return -1; };
-function naplnVyberyPadov() {
-  document.querySelectorAll('.vyber-padu').forEach(sel => {
-    const stary = sel.value;
-    sel.innerHTML = '';
-    pady.forEach((p, i) => { if (p.zvuk) sel.add(new Option(`${p.meno} (${i + 1})`, i)); });
-    const i = stary !== '' && pady[+stary]?.zvuk ? +stary : najdiPad(sel.dataset.pref.split(','));
-    if (i >= 0) sel.value = i;
-  });
-}
-
-// ---------------------------------------------------------------
-//  DRUM-CAT – verný prepis DrumCatEngine.cpp
-// ---------------------------------------------------------------
-// kick = šanca na kick na každej šestnástine (≥ 0.9 = "kotva", hrá vždy), bb = kroky snare,
-// ghost = šanca na tichý snare, hat = režim hi-hatov, skip = šanca vynechať hat, open = otvorený hat,
-// rimBB = snare nahradí rim, rim = rim akcenty, perc = shaker, ride, swing = oneskorenie párnych šestnástin
-const HAT = { OSMINY: 0, SESTNASTINY: 1, TRAP: 2, RIEDKO: 3 };
-const DRUM_STYLY = [
-  ['Boom Bap',  { kick: [.97,0,.25,.15,0,0,.1,.55,.2,.45,.35,.1,0,0,.3,.15], bb: [4,12], ghost: .08, hat: 0, skip: .05, open: .25, rimBB: 0, rim: 0, perc: .05, swing: .2, vel: 1 }],
-  ['Dilla',     { kick: [.95,0,.15,.4,0,0,.2,.35,.25,.35,.3,.25,0,.15,.35,.2], bb: [4,12], ghost: .14, hat: 1, skip: .25, open: .15, rimBB: .1, rim: .08, perc: .05, swing: .45, vel: .95 }],
-  ['Neo Soul',  { kick: [.95,0,0,.2,0,0,.3,.25,.1,.3,.15,.1,0,0,.35,.1], bb: [4,12], ghost: .2, hat: 1, skip: .15, open: .2, rimBB: .4, rim: .35, perc: .1, swing: .35, vel: .9 }],
-  ['Lo-Fi',     { kick: [.95,0,.1,.1,0,0,.15,.4,.15,.3,.1,0,0,0,.25,.05], bb: [4,12], ghost: .06, hat: 3, skip: .2, open: .1, rimBB: .3, rim: .05, perc: .35, swing: .4, vel: .82 }],
-  ['Funky',     { kick: [.97,0,.35,.2,0,.1,.35,.3,.3,.2,.45,.2,0,.15,.3,.25], bb: [4,12], ghost: .3, hat: 1, skip: .05, open: .35, rimBB: 0, rim: .05, perc: .15, swing: .15, vel: 1 }],
-  ['Trap',      { kick: [.97,0,0,.3,0,0,.25,.35,0,.2,.3,.2,0,.15,.2,.1], bb: [8,8], ghost: .03, hat: 2, skip: .08, open: .1, rimBB: 0, rim: 0, perc: 0, swing: 0, vel: 1 }],
-  ['Detroit',   { kick: [.97,0,.2,.3,0,.15,.2,.4,.2,.4,.2,.2,0,.2,.3,.2], bb: [4,12], ghost: .1, hat: 1, skip: .1, open: .3, rimBB: .05, rim: .05, perc: .1, swing: .5, vel: 1 }],
-  ['House',     { kick: [.97,0,0,0,.97,0,0,0,.97,0,0,0,.97,0,.1,0], bb: [4,12], ghost: .02, hat: 1, skip: .3, open: .85, rimBB: 0, rim: .05, perc: .3, swing: .1, vel: 1 }],
-  ['Drill',     { kick: [.97,0,0,.3,0,0,.45,0,0,.3,.4,0,0,.35,.2,0], bb: [8,8], ghost: .14, hat: 2, skip: .12, open: .05, rimBB: 0, rim: 0, perc: 0, swing: .12, vel: 1 }],
-  ['Dembow',    { kick: [.97,0,0,0,.97,0,0,0,.97,0,0,0,.97,0,0,0], bb: [6,14], ghost: .4, hat: 0, skip: .1, open: .1, rimBB: 0, rim: .15, perc: .45, swing: .05, vel: 1 }],
-  ['Afrobeats', { kick: [.97,0,0,.5,0,0,.6,0,.6,0,.3,0,0,0,.5,0], bb: [4,12], ghost: .08, hat: 1, skip: .25, open: .15, rimBB: .6, rim: .4, perc: .6, swing: .3, vel: .95 }],
-  ['Jungle',    { kick: [.97,0,0,0,0,0,0,0,0,0,.97,0,0,0,0,.15], bb: [4,12], ghost: .35, hat: 1, skip: .1, open: .15, rimBB: 0, rim: .05, perc: .1, swing: .05, vel: 1 }],
-  ['Rock',      { kick: [.97,0,0,0,0,0,0,.3,.97,0,.4,0,0,0,0,.2], bb: [4,12], ghost: .03, hat: 0, skip: .02, open: .1, rimBB: 0, rim: 0, perc: 0, swing: 0, vel: 1 }]
-];
-// Ktoré pady hrajú ktorý "pruh" bicích (prvý nájdený vyhráva)
-const DRUM_PRUHY = {
-  kick: ['Kick', 'Sub 808'], snare: ['Snare', 'Clap'], rim: ['Rim', 'Snare'], hat: ['Hi-hat'],
-  open: ['Open hat', 'Hi-hat'], perc: ['Shaker', 'Cowbell'], tomV: ['Tom high', 'Tom low'], tomN: ['Tom low', 'Tom high']
-};
-
-function drumCat(styl, hustota, fill) {
-  const m = DRUM_STYLY[styl][1], uder = [];
-  const hod = p => rnd() < p;
-  const sanca = p => obmedz(p * (0.4 + 1.2 * hustota), 0, 0.97);          // hustota mení šance
-  const sila = (zaklad, rozptyl) => obmedz(Math.round((zaklad + (rnd() * 2 - 1) * rozptyl) * m.vel), 1, 127);
-  const pridaj = (pruh, s, v) => uder.push({ pruh, s: s % 16, v });
-  const jeBB = s => s === m.bb[0] || s === m.bb[1];
-  const rim = hod(m.rimBB);
-
-  for (let s = 0; s < 16; s++) {                                          // kick
-    const p = m.kick[s] > 0.9 ? 1 : sanca(m.kick[s]);
-    if (jeBB(s) && hod(0.85)) continue;
-    if (hod(p)) pridaj('kick', s, sila(s % 4 === 0 ? 112 : 96, 10));
-  }
-  pridaj(rim ? 'rim' : 'snare', m.bb[0], sila(rim ? 100 : 112, 8));        // backbeat
-  if (m.bb[1] !== m.bb[0]) pridaj(rim ? 'rim' : 'snare', m.bb[1], sila(rim ? 100 : 112, 8));
-  for (const s of [1, 3, 5, 6, 7, 9, 10, 11, 13, 14, 15])                    // duchovia
-    if (!jeBB(s) && hod(sanca(m.ghost))) pridaj('snare', s, sila(38, 10));
-  for (const s of [3, 7, 10, 13]) if (hod(m.rim * 0.5)) pridaj('rim', s, sila(70, 10));
-
-  const openKrok = hod(0.5) ? 14 : 6, open = hod(m.open);
-  const hatSila = s => s % 4 === 0 ? sila(96, 8) : s % 2 === 0 ? sila(74, 10) : sila(52, 12);
-  for (let s = 0; s < 16; s++) {                                          // hi-haty
-    if (open && s === openKrok) { pridaj('open', s, sila(88, 8)); continue; }
-    if (open && s === openKrok + 1) continue;
-    if (m.hat === HAT.OSMINY) {
-      if (s % 2 === 0 && !hod(m.skip)) pridaj('hat', s, hatSila(s));
-      else if (s % 2 === 1 && hod(sanca(0.08))) pridaj('hat', s, sila(50, 10));
-    } else if (m.hat === HAT.SESTNASTINY) {
-      if (s % 2 === 0 ? !hod(m.skip) : hod(sanca(0.65) - m.skip)) pridaj('hat', s, hatSila(s));
-    } else if (m.hat === HAT.TRAP) {
-      if (hod(m.skip)) continue;
-      if (s % 4 === 2 && hod(sanca(0.3))) { pridaj('hat', s, 70); pridaj('hat', s + 1, 110); s++; continue; } // rolka (v mriežke 1/16)
-      pridaj('hat', s, hatSila(s));
-    } else if (s % 2 === 0 && !hod(m.skip + (s % 4 === 2 ? 0 : 0.25))) pridaj('hat', s, sila(64, 12));
-  }
-  for (let s = 0; s < 16; s++) if (hod(m.perc * (s % 2 === 0 ? 0.9 : 0.5))) pridaj('perc', s, s % 4 === 2 ? sila(70, 10) : sila(48, 10));
-
-  if (fill) {                                                              // FILL: posledná doba (alebo dve) = snare/tomy s crescendom
-    const od = hod(0.35) ? 8 : 12, tomy = hod(0.6);
-    for (let i = uder.length - 1; i >= 0; i--) if (uder[i].s >= od && ['snare', 'rim', 'hat', 'open'].includes(uder[i].pruh)) uder.splice(i, 1);
-    for (let s = od; s < 16; s++) {
-      if (s % 2 === 1 && hod(0.35)) continue;
-      const postup = (s - od) / (16 - od);
-      pridaj(tomy && s >= od + 2 ? (postup < 0.5 ? 'tomV' : 'tomN') : 'snare', s, sila(70 + postup * 45, 6));
-    }
-  }
-  return uder;
-}
-// Zapíše údery do vzoru: sila ≥ 100 = silný, ≤ 60 = duch, inak normálny
-function zapisBicie(vz, uder) {
-  const pruhPad = Object.fromEntries(Object.entries(DRUM_PRUHY).map(([k, mena]) => [k, najdiPad(mena)]));
-  for (const i of new Set(Object.values(pruhPad))) if (i >= 0) { vzory[vz][i] = Array(16).fill(0); pady[i].melodia = false; }
-  const rank = v => [0, 2, 3, 1][v];                                       // silný > normálny > duch
-  for (const u of uder) {
-    const i = pruhPad[u.pruh];
-    if (i < 0) continue;
-    const v = u.v >= 100 ? 2 : u.v <= 60 ? 3 : 1;
-    if (rank(v) > rank(vzory[vz][i][u.s])) vzory[vz][i][u.s] = v;
-  }
-}
-
-// ---------------------------------------------------------------
-//  CHORD-CAT – Markovov reťazec z ProgressionGenerator.cpp
-// ---------------------------------------------------------------
-// Stavy = stupne tóniny: I…VII a "požičané" akordy (♭II, ♭III, ♭VI, ♭VII, V/V, V/vi).
-// Z korpusu skutočných postupov sa spočíta, ako často ide jeden stupeň po druhom = tabuľka prechodov.
-const STAVY = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', '♭II', '♭III', '♭VI', '♭VII', 'V/V', 'V/vi'];
-const [I, II, III, IV, V, VI, VII, bII, bIII, bVI, bVII, VzV, VzVI] = STAVY.keys();
-const KORPUS = [
-  [[IV,III,II,I],[II,V,I,VI],[I,VI,II,V],[IV,bVII,I,I],[II,III,IV,V],[VI,II,V,I],[I,VzV,II,V],[IV,V,III,VI],[I,III,IV,bVI],[IV,III,VI,II,V,I],[II,bII,I],[I,VzVI,VI,II,V],[IV,IV,III,VI,II,V]],
-  [[VI,IV,I,V],[II,V,I,VI],[I,III,VI,IV],[IV,I,V,VI],[VI,II,V,I],[I,bVI,bVII,I],[IV,V,III,VI,II,V,I],[I,VI,IV,V],[II,III,IV,IV]],
-  [[II,V,I,VI],[IV,III,II,I],[I,VI,IV,V],[VI,IV,II,V],[IV,VzVI,VI,I],[II,V,III,VI],[I,IV,II,V],[VI,V,IV,III],[IV,bVII,I,VI]],
-  [[II,V,I,I],[I,VI,II,V],[III,VI,II,V,I],[I,VzV,II,V],[II,bII,I],[IV,bVII,I],[I,VzVI,VI,VzV,II,V,I],[III,VI,II,V],[I,bIII,II,bII]],
-  [[I,V,VI,IV],[I,VI,IV,V],[VI,IV,I,V],[I,IV,V,V],[IV,I,V,VI],[I,IV,VI,V]]
-];
-const CHORD_ZANRE = ['Neo Soul', 'RnB', 'Lo-Fi', 'Jazz', 'Pop'];
-const NALADY = ['Temná', 'Veselá', 'Smutná', 'Jazzová', 'Napätá'];
-const VAHY_NALADY = [
-  [1, .8, 1, 1, .7, 1.3, .6, 1.8, 1.3, 1.6, 1.4, .6, .8], [1.6, 1, .8, 1.6, 1.4, 1.1, .4, .3, .5, .8, 1, 1, .6],
-  [1, 1.2, 1.1, 1.4, .8, 1.6, .4, .6, .8, 1.5, 1, .6, .9], [1, 1.6, 1.1, 1, 1.6, 1.2, .6, 1.2, .8, .8, 1, 1.4, 1.3],
-  [.7, 1, 1, .9, 1.5, 1, 1.3, 1.6, 1.2, 1.4, 1, 1.8, 1.6]
-];
-function tabulkaPrechodov(zaner) {
-  const t = STAVY.map(() => STAVY.map((_, b) => b <= VII ? 0.15 : 0.04));   // "vyhladenie": aj nevídané prechody majú malú šancu
-  for (const seq of KORPUS[zaner]) seq.forEach((a, i) => t[a][seq[(i + 1) % seq.length]] += 1);
-  return t;
-}
-function vyberVahou(vahy) {
-  let r = rnd() * vahy.reduce((a, b) => a + b, 0);
-  for (let i = 0; i < vahy.length; i++) if ((r -= vahy[i]) <= 0) return i;
-  return vahy.length - 1;
-}
-// Postaví akord na stupni: vráti { koren: 0–11, intervaly od koreňa }
-function akordNaStupni(stav, tonov) {
-  const st = STUPNICE[stupnica].t;
-  if (stav <= VII) {
-    const tony = [0, 2, 4, 6].slice(0, tonov).map(j => st[(stav + j) % 7] + 12 * Math.floor((stav + j) / 7));
-    return { koren: (tonina + st[stav]) % 12, intervaly: tony.map(x => x - tony[0]) };
-  }
-  const dur = [0, 4, 7, 11], dom = [0, 4, 7, 10];
-  const [rel, typ] = { [bII]: [1, dur], [bIII]: [3, dur], [bVI]: [8, dur], [bVII]: [10, dom],
-                       [VzV]: [(st[4] + 7) % 12, dom], [VzVI]: [(st[5] + 7) % 12, dom] }[stav];
-  return { koren: (tonina + rel) % 12, intervaly: typ.slice(0, tonov) };
-}
-// Slovenské názvy akordov: čierne klávesy ako béčka (Des, Es, As, B), lebo v akordových
-// postupoch sa tak píšu. Pozor: po slovensky B = B♭ a H = "anglické B".
-const TONY_AKORDY = ['C', 'Des', 'D', 'Es', 'E', 'F', 'Fis', 'G', 'As', 'A', 'B', 'H'];
-function menoAkordu(a) {
-  const iv = new Set(a.intervaly.map(x => x % 12));
-  let m = TONY_AKORDY[a.koren];
-  if (iv.has(3) && iv.has(6)) return m + (iv.has(10) ? 'mi7♭5' : iv.has(9) ? 'dim7' : 'dim');   // (polo)zmenšené
-  if (iv.has(3)) m += 'mi';
-  if (iv.has(10)) m += '7'; else if (iv.has(11)) m += 'maj7';
-  return m;
-}
-// VOICE LEADING: z každého akordu vyberieme obrat a oktávu, pri ktorej sa prsty hýbu čo najmenej
-function rozloz(akordy) {
-  let pred = null;
-  return akordy.map(a => {
-    let naj = null, najVzd = Infinity;
-    for (let obrat = 0; obrat < a.intervaly.length; obrat++) for (let okt = 48; okt <= 72; okt += 12) {
-      const tony = a.intervaly.map((x, i) => okt + a.koren + x + (i < obrat ? 12 : 0)).sort((x, y) => x - y);
-      if (tony[0] < 50 || tony[tony.length - 1] > 79) continue;
-      const vzd = pred ? tony.reduce((s, t, i) => s + Math.abs(t - (pred[i] ?? pred[pred.length - 1])), 0)
-                       : Math.abs(tony.reduce((s, t) => s + t, 0) / tony.length - 64);
-      if (vzd < najVzd) { najVzd = vzd; naj = tony; }
-    }
-    if (!naj) naj = a.intervaly.map(x => 60 + a.koren + x);   // poistka, keby sa nič nezmestilo
-    pred = naj;
-    return { ...a, tony: naj, meno: menoAkordu(a) };
-  });
-}
-function chordCat(zaner, nalada, pocet, tonov) {
-  // nálada určí stupnicu, ako v Chord-Cat (Temná/Smutná/Napätá → mol, Veselá/Jazzová → dur)
-  stupnica = [0, 2, 4].includes(nalada) ? 'mol' : 'dur';
-  const t = tabulkaPrechodov(zaner), w = VAHY_NALADY[nalada], stavy = [];
-  let s = rnd() < 0.5 ? I : KORPUS[zaner][Math.floor(rnd() * KORPUS[zaner].length)][0];
-  for (let i = 0; i < pocet; i++) {
-    stavy.push(s);
-    s = vyberVahou(t[s].map((x, b) => x * w[b] * (b === s ? 0.25 : 1)));
-  }
-  return rozloz(stavy.map(st => akordNaStupni(st, tonov)));
-}
-function zapisAkordy(akordy, pad, rozlozenie) {
-  const p = pady[pad];
-  p.melodia = true;
-  if (rozlozenie === 'vzory') {
-    akordy.slice(0, 4).forEach((a, v) => {
-      melodie[v][pad] = a.tony.map(m => ({ k: 0, t: m - p.koren, d: 16 }));
-      harmonia[v] = [{ k: 0, d: 16, koren: a.koren, tony: a.tony, meno: a.meno }];
-    });
-    song = [0, 1, 2, 3];
-  } else {
-    melodie[upravovany][pad] = akordy.flatMap((a, i) => a.tony.map(m => ({ k: i * 4, t: m - p.koren, d: 4 })));
-    harmonia[upravovany] = akordy.map((a, i) => ({ k: i * 4, d: 4, koren: a.koren, tony: a.tony, meno: a.meno }));
-  }
-}
-
-// ---------------------------------------------------------------
-//  BASS-CAT – štýly z BassEngine.cpp
-// ---------------------------------------------------------------
-const BASS_STYLY = [
-  ['Pop Roots',     [1,0,.9,0,.95,0,.9,0,.95,0,.9,0,.95,0,.9,.15], .85, .4],
-  ['Walking',       [1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,.12], .95, .9],
-  ['Neo Soul',      [1,0,0,.35,0,0,.55,.25,.2,0,.55,0,.3,.25,0,.4], .7, .3],
-  ['Funk',          [1,0,.45,.5,.3,.5,.2,.6,.7,0,.45,.4,.3,.6,.4,.5], .25, .18],
-  ['Boom Bap',      [1,0,0,0,0,0,0,.45,.25,0,.65,0,0,0,.35,0], .8, .5],
-  ['Dilla',         [1,0,0,.4,0,0,.35,0,0,.35,.45,0,0,.3,0,.25], .75, .35],
-  ['808',           [1,0,0,0,0,0,.3,0,0,0,.55,0,0,.35,.25,0], 1, 1],
-  ['Reggae',        [0,0,.45,0,.95,0,.45,.5,0,0,.65,0,.9,0,.45,.35], .6, .4],
-  ['House',         [0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,.2], .35, .35],
-  ['Disco Octaves', [1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0], .4, .3],
-  ['Rock',          [1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,.2], .75, .42],
-  ['Drill',         [1,0,0,.35,0,0,.55,0,0,.3,.5,0,0,.4,.3,0], 1, 1],
-  ['Synth Arp',     [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1], .3, .2]
-];
-// Ktorý stupeň akordu zahrá nota na danom kroku – podľa zvyku štýlu (pickDegree v BassEngine.cpp)
-function stupenBasy(styl, s) {
-  const x = rnd(), dole = s === 0, offbeat = s % 2 === 1;
-  switch (BASS_STYLY[styl][0]) {
-    case 'Walking': return s === 0 ? 'R' : s === 12 ? 'A' : s === 4 ? (x < .4 ? '3' : x < .75 ? 'W' : '5') : s === 8 ? (x < .45 ? '5' : x < .7 ? 'W' : x < .85 ? '8' : 'D') : 'A';
-    case 'Disco Octaves': return (s / 2) % 2 === 0 ? 'R' : '8';
-    case 'House': return x < .75 ? 'R' : '8';
-    case 'Funk': return dole ? 'R' : offbeat && x < .35 ? '8' : x < .55 ? 'R' : x < .75 ? '7' : x < .9 ? '5' : 'A';
-    case 'Neo Soul': return dole ? 'R' : (s === 15 || s === 3) ? (x < .6 ? 'A' : 'W') : x < .35 ? 'R' : x < .55 ? '5' : x < .75 ? '7' : x < .9 ? '8' : '3';
-    case '808': case 'Drill': return dole ? 'R' : x < .5 ? 'R' : x < .8 ? '8' : x < .92 ? '7' : '5';
-    case 'Reggae': return s === 4 ? 'R' : x < .4 ? 'R' : x < .65 ? '5' : x < .85 ? '3' : 'W';
-    case 'Synth Arp': return ['R', '5', '8', '3'][s % 4];
-    case 'Rock': return x < .8 ? 'R' : '5';
-    default: return dole ? 'R' : x < .6 ? 'R' : x < .8 ? '5' : x < .9 ? '8' : '7';
-  }
-}
-const akordV = (vz, k) => harmonia[vz].find(a => k >= a.k && k < a.k + a.d)
-  || { koren: tonina, tony: STUPNICE[stupnica].t.length >= 5 ? [0, 2, 4].map(j => 60 + tonina + STUPNICE[stupnica].t[j]) : [60 + tonina, 64 + tonina, 67 + tonina] };
-function bassCat(styl, vz, pad) {
-  const [, onset, legato, kratka] = BASS_STYLY[styl], p = pady[pad], noty = [];
-  const kroky = [];
-  for (let s = 0; s < 16; s++) if (onset[s] >= 0.9 || rnd() < onset[s]) kroky.push(s);
-  kroky.forEach((s, i) => {
-    const a = akordV(vz, s), pcs = new Set(a.tony.map(t => (t - a.koren + 120) % 12));
-    let zaklad = 36 + a.koren; if (zaklad > 43) zaklad -= 12;         // basa medzi E1 a G2
-    const dalsi = akordV(vz, kroky[i + 1] ?? 16);
-    let zakladDalsi = 36 + dalsi.koren; if (zakladDalsi > 43) zakladDalsi -= 12;
-    const nota = { R: zaklad, 3: zaklad + (pcs.has(3) ? 3 : 4), 5: zaklad + 7, 7: zaklad + (pcs.has(11) ? 11 : 10), 8: zaklad + 12,
-                   A: zakladDalsi + (zakladDalsi > zaklad ? -1 : 1), W: zaklad + STUPNICE[stupnica].t[1], D: zaklad - 2 }[stupenBasy(styl, s)];
-    const doDalsej = (kroky[i + 1] ?? 16) - s;
-    const d = legato >= 0.7 ? doDalsej : Math.max(1, Math.min(doDalsej, Math.round(kratka * 4)));
-    noty.push({ k: s, t: nota - p.koren, d });
-  });
-  p.melodia = true;
-  melodie[vz][pad] = noty;
-}
-
-// ---------------------------------------------------------------
-//  ORBIT-CAT – tóny akordu ako planéty
-// ---------------------------------------------------------------
-// Každý tón akordu je planéta s inou "obežnou dobou" (3, 4, 5, 7… krokov). Zahrá, keď prejde
-// cez štart. Rôzne obežné doby sa skladajú do polyrytmu, ktorý sa opakuje až po dlhom čase.
-function orbitCat(rezim, krok, vz, pad) {
-  const p = pady[pad], noty = [];
-  const useky = harmonia[vz].length ? harmonia[vz] : [{ ...akordV(vz, 0), k: 0, d: 16 }];
-  for (const a of useky) {
-    let tony = [...a.tony].sort((x, y) => x - y).map(t => t + 12);
-    while (tony[tony.length - 1] > 88) tony = tony.map(t => t - 12);
-    const sekv = rezim === 'dole' ? [...tony].reverse() : rezim === 'horedole' ? [...tony, ...[...tony].reverse().slice(1, -1)] : tony;
-    for (let s = a.k, j = 0; s < a.k + a.d; s += krok, j++) {
-      if (rezim === 'orbity') {
-        const obeh = [3, 4, 5, 7, 6];
-        tony.forEach((t, i) => { if ((s - a.k - i + 64) % (obeh[i % 5] * krok) === 0) noty.push({ k: s, t: t - p.koren, d: krok }); });
-      } else {
-        const t = rezim === 'nahoda' ? tony[Math.floor(rnd() * tony.length)] : sekv[j % sekv.length];
-        noty.push({ k: s, t: t - p.koren, d: krok });
-      }
-    }
-  }
-  p.melodia = true;
-  melodie[vz][pad] = noty;
-}
-const vzoryNaPisanie = () => { const s = harmonia.map((h, v) => h.length ? v : -1).filter(v => v >= 0); return s.length ? s : [upravovany]; };
-
-// ---------------------------------------------------------------
-//  MUSE-CAT – celá pesnička naraz
-// ---------------------------------------------------------------
-const MUSE_ZANRE = [
-  ['Pop',      { bpm: 112, drum: 'Funky',    hustota: .45, chord: 4, tonov: 3, bass: 'Pop Roots',  arp: 'hore',     akordPad: ['Pluck', 'Pad'] }],
-  ['Lo-Fi',    { bpm: 82,  drum: 'Lo-Fi',    hustota: .5,  chord: 2, tonov: 4, bass: 'Neo Soul',   arp: 'orbity',   akordPad: ['Pad', 'Pluck'] }],
-  ['Trap',     { bpm: 140, drum: 'Trap',     hustota: .55, chord: 1, tonov: 3, bass: '808',        arp: 'dole',     akordPad: ['Pad', 'Lead'] }],
-  ['House',    { bpm: 124, drum: 'House',    hustota: .5,  chord: 0, tonov: 4, bass: 'House',      arp: 'horedole', akordPad: ['Pad', 'Pluck'] }],
-  ['Neo Soul', { bpm: 88,  drum: 'Neo Soul', hustota: .5,  chord: 0, tonov: 4, bass: 'Neo Soul',   arp: 'orbity',   akordPad: ['Pad', 'Pluck'] }],
-  ['Boom Bap', { bpm: 90,  drum: 'Boom Bap', hustota: .5,  chord: 3, tonov: 4, bass: 'Boom Bap',   arp: 'orbity',   akordPad: ['Pluck', 'Pad'] }],
-  ['Rock',     { bpm: 120, drum: 'Rock',     hustota: .45, chord: 4, tonov: 3, bass: 'Rock',       arp: 'hore',     akordPad: ['Lead', 'Pluck'] }],
-  ['Drill',    { bpm: 142, drum: 'Drill',    hustota: .55, chord: 1, tonov: 3, bass: 'Drill',      arp: 'nahoda',   akordPad: ['Pad', 'Zvon'] }]
-];
-const indexStylu = (zoznam, meno) => zoznam.findIndex(s => s[0] === meno);
-function museCat(zanerI, nalada) {
-  const z = MUSE_ZANRE[zanerI][1];
-  zaznamenaj();
-  vzory = Array.from({ length: 4 }, prazdnyVzor);
-  melodie = Array.from({ length: 4 }, prazdneMelodie);
-  harmonia = Array.from({ length: 4 }, () => []);
-  bpm = z.bpm + Math.round((rnd() * 2 - 1) * 4);
-  const ds = indexStylu(DRUM_STYLY, z.drum);
-  swing = Math.round(DRUM_STYLY[ds][1].swing * 100);
-  const akordy = chordCat(z.chord, nalada, 4, z.tonov);
-  const akordPad = najdiPad(z.akordPad), bassPad = najdiPad(z.bass === '808' || z.bass === 'Drill' ? ['Sub 808', 'Bass'] : ['Bass', 'Sub 808']);
-  const arpPad = najdiPad(['Zvon', 'Pluck', 'Lead'].filter(m => !z.akordPad.slice(0, 1).includes(m)));
-  if (akordPad >= 0) zapisAkordy(akordy, akordPad, 'vzory');
-  else akordy.forEach((a, v) => harmonia[v] = [{ k: 0, d: 16, koren: a.koren, tony: a.tony, meno: a.meno }]);
-  for (let v = 0; v < 4; v++) {
-    zapisBicie(v, drumCat(ds, z.hustota + (v === 2 ? 0.15 : 0), v === 3));   // C hustejší, D s fillom
-    if (bassPad >= 0) bassCat(indexStylu(BASS_STYLY, z.bass), v, bassPad);
-    if (arpPad >= 0 && v >= 2) orbitCat(z.arp, z.bpm > 130 ? 2 : 1, v, arpPad);   // melódia pribudne v druhej polovici
-  }
-  song = [0, 1, 2, 3, 0, 1, 2, 3];
-  songRezim = true; $id('tlacSong').classList.toggle('zap', true);
-  return akordy;
-}
 
 // ---------------------------------------------------------------
 //  GATE-CAT – rytmické sekanie celého výstupu
@@ -2665,64 +2325,6 @@ for (const [meno, rezim, dlzka] of CHOP_PADY) {
   $id('chopPady').appendChild(b);
 }
 
-// ---------------------------------------------------------------
-//  OVLÁDANIE KARTY MAČKY
-// ---------------------------------------------------------------
-const naplnSelect = (id, mena) => mena.forEach((m, i) => $id(id).add(new Option(m, i)));
-naplnSelect('museZaner', MUSE_ZANRE.map(z => z[0]));
-naplnSelect('museNalada', ['Veselá', 'Smutná', 'Temná', 'Jazzová', 'Napätá']);
-naplnSelect('drumStyl', DRUM_STYLY.map(s => s[0]));
-naplnSelect('chordZaner', CHORD_ZANRE);
-naplnSelect('chordNalada', NALADY);
-naplnSelect('bassStyl', BASS_STYLY.map(s => s[0]));
-$id('chordNalada').value = 1; $id('chordZaner').value = 4;
-const MUSE_NA_NALADU = [1, 2, 0, 3, 4];                    // poradie v menu → index nálady Chord-Cat
-let drumFill = false;
-$id('tlacDrumFill').onclick = e => { drumFill = !drumFill; e.currentTarget.classList.toggle('zap', drumFill); };
-$id('drumHustota').oninput = e => { $id('drumHustotaText').textContent = e.target.value + ' %'; nastavPosuvnik(e.target); };
-nastavPosuvnik($id('drumHustota'));
-
-function poGenerovani(sprava) {
-  ulozStav(); obnovHudbuUI(); vykresliKroky(true); vykresliRetaz(); vykresliPady(); obnovUdaje();
-  if (sprava) { $id('napoveda').textContent = sprava; setTimeout(obnovRezimy, 6000); }
-}
-$id('tlacMuse').onclick = () => {
-  const akordy = museCat(+$id('museZaner').value, MUSE_NA_NALADU[+$id('museNalada').value]);
-  upravovany = aktivny = 0; segVzory.nastav(0);
-  $id('chordText').textContent = akordy.map(a => a.meno).join('  –  ');
-  poGenerovani(`Pesnička: ${akordy.map(a => a.meno).join(' – ')}, ${bpm} BPM. Daj ▶`);
-};
-$id('tlacDrum').onclick = () => {
-  zaznamenaj();
-  const st = +$id('drumStyl').value;
-  zapisBicie(upravovany, drumCat(st, +$id('drumHustota').value / 100, drumFill));
-  swing = Math.round(DRUM_STYLY[st][1].swing * 100);       // každý štýl má svoj "groove"
-  poGenerovani(`${DRUM_STYLY[st][0]} vo vzore ${PISMENA[upravovany]}, swing ${swing} %`);
-};
-$id('tlacChord').onclick = () => {
-  const pad = +$id('chordPad').value;
-  if (isNaN(pad)) return;
-  zaznamenaj();
-  const akordy = chordCat(+$id('chordZaner').value, +$id('chordNalada').value, 4, +$id('chordTyp').value);
-  zapisAkordy(akordy, pad, $id('chordRozlozenie').value);
-  $id('chordText').textContent = akordy.map(a => a.meno).join('  –  ');
-  poGenerovani(`Akordy: ${akordy.map(a => a.meno).join(' – ')}`);
-};
-$id('tlacBass').onclick = () => {
-  const pad = +$id('bassPad').value;
-  if (isNaN(pad)) return;
-  zaznamenaj();
-  for (const v of vzoryNaPisanie()) bassCat(+$id('bassStyl').value, v, pad);
-  poGenerovani(harmonia.some(h => h.length) ? 'Basa ide podľa akordov' : 'Basa v tónine – pre akordy najprv spusti Chord-Cat');
-};
-$id('tlacOrbit').onclick = () => {
-  const pad = +$id('orbitPad').value;
-  if (isNaN(pad)) return;
-  zaznamenaj();
-  for (const v of vzoryNaPisanie()) orbitCat($id('orbitRezim').value, +$id('orbitRychlost').value, v, pad);
-  poGenerovani('Arpeggio hotové');
-};
-
 // Efekty: Echo-Cat ping-pong a zamrazenie (drž)
 $id('tlacPingPong').onclick = e => {
   efekty.pingpong = !efekty.pingpong; e.currentTarget.classList.toggle('zap', efekty.pingpong);
@@ -2736,7 +2338,7 @@ $id('tlacZmraz').onpointerup = $id('tlacZmraz').onpointercancel = e => { efekty.
 // =============================================================
 // Každá obrazovka sa zmestí na displej – žiadne nekonečné scrollovanie.
 // Pady sú v DOM len raz: pri prechode do Sekvencera ich presunieme (appendChild presúva prvok).
-const STRANKY = ['pady', 'sekvencer', 'macky', 'mix', 'viac'];
+const STRANKY = ['pady', 'sekvencer', 'song', 'mix', 'viac'];
 let stranka = 'pady';
 function prejdiNa(nova, animuj = true) {
   if (!STRANKY.includes(nova)) nova = 'pady';
@@ -2749,8 +2351,7 @@ function prejdiNa(nova, animuj = true) {
   document.body.classList.toggle('skladanie', skladanie);
   (skladanie ? $id('padySkladanie') : $id('padyDomov')).appendChild($id('padyBlok'));
   window.scrollTo(0, 0);
-  if (nova === 'macky') { naplnVyberyPadov(); vykresliGate(); }
-  if (nova === 'mix') vykresliMixer();
+  if (nova === 'mix') { vykresliMixer(); vykresliGate(); }
   kresliRoll();
   if (animuj && !pomaly) $id('str-' + nova).animate(
     [{ opacity: 0, transform: `translateX(${smer * 16}px)` }, { opacity: 1, transform: 'none' }],
@@ -2777,6 +2378,20 @@ function zavriHarok() {
   telo.animate([{ transform: 'none' }, { transform: 'translateY(100%)' }], { duration: 260, easing: 'cubic-bezier(.4,0,1,1)' }).onfinish = hotovo;
 }
 $id('tlacZavriHarok').onclick = zavriHarok;
+// Stiahnutie prstom dole: hárok ide za prstom, a keď ho potiahneš o viac ako 100 px, zavrie sa
+(() => {
+  const telo = $id('harok').querySelector('.harok-telo'), hlava = telo.querySelector('.harok-hlava');
+  let start = null;
+  hlava.onpointerdown = e => { start = e.clientY; hlava.setPointerCapture(e.pointerId); telo.style.transition = 'none'; };
+  hlava.onpointermove = e => { if (start !== null) telo.style.transform = `translateY(${Math.max(0, e.clientY - start)}px)`; };
+  hlava.onpointerup = hlava.onpointercancel = e => {
+    if (start === null) return;
+    const posun = e.clientY - start; start = null;
+    telo.style.transition = 'transform .25s cubic-bezier(.2,.8,.2,1)';
+    if (posun > 100) { telo.style.transform = 'translateY(100%)'; setTimeout(() => { telo.style.transform = ''; telo.style.transition = ''; $id('harok').hidden = true; document.body.classList.remove('harok-otvoreny'); }, 250); }
+    else telo.style.transform = '';
+  };
+})();
 $id('harokPozadie').onclick = zavriHarok;
 $id('tlacUpravZvuk').onclick = otvorHarok;
 
